@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>PrintDesk — maqueta</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#2b2b2b;font-family:Monaco,Menlo,"Courier New",monospace;color:#000;padding:24px}
+h2{color:#ddd;font:600 15px/1 -apple-system,Helvetica,sans-serif;margin:0 0 10px}
+.row{display:flex;gap:24px;margin-bottom:30px;flex-wrap:wrap}
+.cell{width:480px}
+.lbl{color:#9a9a9a;font:12px -apple-system,Helvetica,sans-serif;margin-top:6px}
+.scr{width:480px;height:480px;position:relative;overflow:hidden;font-size:14px;font-weight:700}
+.scr *{image-rendering:pixelated}
+/* ===== 1984: blanco y negro ===== */
+.t84{background:#fff;--ink:#000;--paper:#fff}
+.t84 .desk{position:absolute;inset:22px 0 0 0;background:
+ repeating-conic-gradient(#000 0 25%,#fff 0 50%) 0 0/4px 4px;}
+.t84 .menu{background:#fff;border-bottom:2px solid #000}
+.t84 .win{background:#fff;border:2px solid #000;box-shadow:3px 3px 0 #000}
+.t84 .tb{height:22px;border-bottom:2px solid #000;position:relative;
+ background:repeating-linear-gradient(#000 0 1px,#fff 1px 3px) 0 4px/100% 14px no-repeat}
+.t84 .tb .ttl{position:absolute;left:50%;top:0;transform:translateX(-50%);background:#fff;padding:0 8px;line-height:20px}
+.t84 .tb .cb{position:absolute;left:8px;top:4px;width:13px;height:13px;border:2px solid #000;background:#fff}
+.t84 .bar{height:24px;border:2px solid #000;background:#fff;padding:2px}
+.t84 .bar i{display:block;height:100%;background:repeating-conic-gradient(#000 0 25%,#fff 0 50%) 0 0/2px 2px}
+.t84 .btn{border:2px solid #000;border-radius:8px;padding:3px 14px;background:#fff;display:inline-block}
+.t84 .inset{border:2px solid #000;background:#fff}
+/* ===== Platinum 1998 (G3) ===== */
+.tpl{background:#6b4fa0;--ink:#000}
+.tpl .desk{position:absolute;inset:22px 0 0 0;background:
+ radial-gradient(circle at 30% 20%,#8f74c9,#5a3d92 70%);}
+.tpl .menu{background:linear-gradient(#f4f4f4,#d6d6d6);border-bottom:1px solid #555;font-weight:600}
+.tpl .win{background:#ddd;border:1px solid #333;border-radius:0;box-shadow:inset 1px 1px 0 #fff,inset -1px -1px 0 #888,3px 4px 8px rgba(0,0,0,.45)}
+.tpl .tb{height:22px;border-bottom:1px solid #666;position:relative;margin:2px 2px 0;
+ background:repeating-linear-gradient(#fff 0 1px,#c4c4c4 1px 2px);box-shadow:inset 0 0 0 1px #fff}
+.tpl .tb .ttl{position:absolute;left:50%;top:1px;transform:translateX(-50%);background:#d4d4d4;padding:0 10px;line-height:18px;font-weight:600}
+.tpl .tb .cb{position:absolute;left:6px;top:3px;width:13px;height:13px;border:1px solid #444;background:linear-gradient(135deg,#fff,#aaa);box-shadow:inset 1px 1px 0 #fff}
+.tpl .bar{height:22px;border:1px solid #333;background:#f5f5f5;box-shadow:inset 1px 1px 2px #888;padding:2px}
+.tpl .bar i{display:block;height:100%;background:repeating-linear-gradient(135deg,#5c8fe0 0 6px,#9cc0f5 6px 12px);border:1px solid #2a56a8}
+.tpl .btn{border:1px solid #333;border-radius:6px;padding:3px 14px;background:linear-gradient(#fff,#bbb);box-shadow:inset 0 0 0 1px #eee;display:inline-block;font-weight:600}
+.tpl .inset{border:1px solid #333;background:#fff;box-shadow:inset 1px 1px 2px #888}
+/* comunes */
+.menu{position:absolute;top:0;left:0;right:0;height:22px;display:flex;align-items:center;gap:14px;padding:0 10px;z-index:3;font-size:13px}
+.menu .sp{flex:1}
+.win{position:absolute;overflow:hidden}
+.pad{padding:12px 16px}
+.k{display:flex;justify-content:space-between;padding:3px 0}
+.big{font-size:34px;line-height:1}
+.mono{font-weight:700}
+.t84 .black{background:#000;color:#fff}
+.center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.dark{background:#000!important}
+.t84 .dark .desk,.tpl .dark .desk{display:none}
+.hint{font-weight:400;font-size:11px;opacity:.8}
+svg.i{display:block}
+</style></head><body>
+
+<!-- Iconos propios (vector provisional; en firmware serán sprites de píxeles) -->
+<svg width="0" height="0" style="position:absolute"><defs>
+ <symbol id="happy" viewBox="0 0 16 16" shape-rendering="crispEdges">
+  <path d="M3 1h10v1h1v10h-1v1H3v-1H2V2h1z" fill="var(--body)" stroke="var(--ink)" stroke-width="1"/>
+  <rect x="4" y="3" width="8" height="6" fill="var(--screen)" stroke="var(--ink)" stroke-width="1"/>
+  <rect x="5" y="4" width="1" height="2" fill="var(--ink)"/><rect x="10" y="4" width="1" height="2" fill="var(--ink)"/>
+  <path d="M5 7h1v1h4V7h1v1h-1v1H6V8H5z" fill="var(--ink)"/>
+  <rect x="4" y="11" width="4" height="1" fill="var(--ink)"/>
+  <rect x="3" y="14" width="10" height="1" fill="var(--ink)"/><rect x="5" y="13" width="6" height="1" fill="var(--ink)"/>
+ </symbol>
+ <symbol id="spool" viewBox="0 0 16 16" shape-rendering="crispEdges">
+  <circle cx="8" cy="8" r="6.5" fill="var(--body)" stroke="var(--ink)"/><circle cx="8" cy="8" r="2.5" fill="var(--screen)" stroke="var(--ink)"/>
+  <circle cx="8" cy="8" r="4.5" fill="none" stroke="var(--ink)" stroke-dasharray="2 2"/>
+ </symbol>
+ <symbol id="doc" viewBox="0 0 16 16" shape-rendering="crispEdges">
+  <path d="M3 1h7l3 3v11H3z" fill="#fff" stroke="var(--ink)"/><path d="M10 1v3h3" fill="none" stroke="var(--ink)"/>
+  <path d="M5 8h6M5 10h6M5 12h4" stroke="var(--ink)"/>
+  <path d="M6 3.5l1.5 1.5L10 2.5" stroke="var(--ink)" fill="none" display="none"/>
+ </symbol>
+ <symbol id="toaster" viewBox="0 0 40 28" shape-rendering="crispEdges">
+  <path d="M0 4l8 5-3 2 8 3M0 14l7 2" fill="none"/>
+  <!-- alas de carrete: dos discos con radios -->
+  <circle cx="9" cy="8" r="7" fill="var(--wing)" stroke="var(--ink)"/><circle cx="9" cy="8" r="2" fill="var(--bg)" stroke="var(--ink)"/>
+  <path d="M9 1v14M2 8h14" stroke="var(--ink)" opacity=".5"/>
+  <rect x="12" y="12" width="26" height="13" rx="3" fill="var(--body)" stroke="var(--ink)"/>
+  <rect x="16" y="9" width="7" height="5" fill="var(--bread)" stroke="var(--ink)"/><rect x="26" y="9" width="7" height="5" fill="var(--bread)" stroke="var(--ink)"/>
+  <rect x="16" y="16" width="18" height="2" fill="var(--ink)"/><circle cx="34" cy="21" r="1.5" fill="var(--ink)"/>
+ </symbol>
+</defs></svg>
+
+<h2>PrintDesk — maqueta de pantallas (480×480) · tema 1984 B/N (Macintosh) · tema Platinum 1998 (G3)</h2>
+<p class="lbl" style="margin:-4px 0 14px">Provisional: tipografía del sistema y vectores. En el firmware irán sprites de píxeles propios y una fuente bitmap propia.</p>
+
+<!-- ======================= TEMA 1984 ======================= -->
+<div class="row" id="r84">
+
+ <div class="cell"><div class="scr t84" style="--body:#fff;--screen:#fff;--bg:#fff;--wing:#fff;--bread:#fff">
+  <div class="desk"></div>
+  <div class="menu"><svg class="i" width="14" height="14"><use href="#spool"/></svg><b>PrintDesk</b><span>Archivo</span><span>Ver</span><span>Especial</span><span class="sp"></span><span>☀ 14°</span><span>10:42</span></div>
+  <div class="win" style="left:60px;top:70px;width:360px;height:300px;background:#fff">
+   <div class="center" style="background:#fff"><svg class="i" width="128" height="128"><use href="#happy"/></svg>
+   <div style="font-size:30px;margin-top:14px;letter-spacing:1px">Bienvenido</div>
+   <div class="hint" style="margin-top:6px">Welcome · Benvingut</div>
+   <div class="hint" style="margin-top:20px">Buscando la impresora…</div></div>
+  </div>
+ </div><div class="lbl">1984 · Arranque: icono feliz + «Welcome»</div></div>
+
+ <div class="cell"><div class="scr t84" style="--body:#fff;--screen:#fff;--bg:#fff;--wing:#fff;--bread:#fff">
+  <div class="desk"></div>
+  <div class="menu"><svg class="i" width="14" height="14"><use href="#spool"/></svg><b>PrintDesk</b><span>Archivo</span><span>Ver</span><span>Especial</span><span class="sp"></span><span>☀ 14°</span><span>10:42</span></div>
+  <div class="win" style="left:24px;top:48px;width:432px;height:300px">
+   <div class="tb"><div class="cb"></div><div class="ttl">Imprimiendo</div></div>
+   <div class="pad">
+    <div style="display:flex;gap:12px;align-items:center"><svg class="i" width="40" height="40"><use href="#doc"/></svg>
+     <div><div style="font-size:16px">Benchy_0.2mm.3mf</div><div class="hint">Bambu Lab X1C · imprimiendo</div></div></div>
+    <div style="margin:14px 0 6px;display:flex;justify-content:space-between"><span>Progreso</span><span class="big" style="font-size:22px">42%</span></div>
+    <div class="bar"><i style="width:42%"></i></div>
+    <div class="k" style="margin-top:12px"><span>Tiempo restante</span><span>1 h 12 min</span></div>
+    <div class="k"><span>Capa</span><span>87 / 214</span></div>
+    <div class="k"><span>Boquilla</span><span>220° / 220°</span></div>
+    <div class="k"><span>Cama</span><span>60° / 60°</span></div>
+   </div>
+  </div>
+  <div class="win" style="left:24px;top:362px;width:432px;height:92px"><div class="pad" style="padding:10px 16px"><div class="hint">Termina a las 11:54 · Filamento: PLA Negro (AMS 1) · Cámara: luz apagada</div></div></div>
+ </div><div class="lbl">1984 · Progreso (pantalla principal)</div></div>
+
+ <div class="cell"><div class="scr t84 dark" style="--body:#fff;--screen:#000;--bg:#000;--wing:#fff;--bread:#000">
+  <svg class="i" width="64" height="44" style="position:absolute;left:70px;top:60px;transform:rotate(18deg)"><use href="#toaster"/></svg>
+  <svg class="i" width="64" height="44" style="position:absolute;left:250px;top:30px;transform:rotate(18deg)"><use href="#toaster"/></svg>
+  <svg class="i" width="64" height="44" style="position:absolute;left:170px;top:190px;transform:rotate(18deg)"><use href="#toaster"/></svg>
+  <svg class="i" width="64" height="44" style="position:absolute;left:380px;top:150px;transform:rotate(18deg)"><use href="#toaster"/></svg>
+  <svg class="i" width="64" height="44" style="position:absolute;left:30px;top:300px;transform:rotate(18deg)"><use href="#toaster"/></svg>
+  <svg class="i" width="64" height="44" style="position:absolute;left:300px;top:340px;transform:rotate(18deg)"><use href="#toaster"/></svg>
+  <div style="position:absolute;left:0;right:0;bottom:14px;text-align:center;color:#fff;font-weight:400;font-size:12px">Impresora en reposo · toca para volver · 10:42</div>
+ </div><div class="lbl">1984 · Salvapantallas (impresora parada): tostadoras propias con alas de carrete</div></div>
+
+ <div class="cell"><div class="scr t84" style="--body:#fff;--screen:#fff;--bg:#fff;--wing:#fff;--bread:#fff">
+  <div class="desk"></div>
+  <div class="menu"><svg class="i" width="14" height="14"><use href="#spool"/></svg><b>PrintDesk</b><span>Archivo</span><span>Ver</span><span>Especial</span><span class="sp"></span><span>10:42</span></div>
+  <div class="win" style="left:34px;top:44px;width:412px;height:410px">
+   <div class="tb"><div class="cb"></div><div class="ttl">Panel de control</div></div>
+   <div class="pad">
+    <div class="k"><span>WiFi</span><span class="inset" style="padding:1px 10px">MiCasa_5G</span></div>
+    <div class="k"><span>IP impresora</span><span class="inset" style="padding:1px 10px">192.168.1.57</span></div>
+    <div class="k"><span>Nº de serie</span><span class="inset" style="padding:1px 10px">00M00A…</span></div>
+    <div class="k"><span>Código de acceso</span><span class="inset" style="padding:1px 10px">••••••••</span></div>
+    <div class="k"><span>Tema</span><span class="inset" style="padding:1px 10px">Blanco y negro ▾</span></div>
+    <div class="k"><span>Idioma</span><span class="inset" style="padding:1px 10px">Español ▾</span></div>
+    <div class="k"><span>Salvapantallas</span><span class="inset" style="padding:1px 10px">5 min ▾</span></div>
+    <div style="margin-top:14px" class="hint">También desde el móvil:<br>WiFi «PrintDesk-Setup» → 192.168.4.1</div>
+    <div style="text-align:right;margin-top:10px"><span class="btn">Cancelar</span> &nbsp;<span class="btn" style="border-width:4px;padding:1px 12px">Guardar</span></div>
+   </div>
+  </div>
+ </div><div class="lbl">1984 · Panel de control (ajustes en la propia pantalla)</div></div>
+</div>
+
+<!-- ======================= TEMA PLATINUM ======================= -->
+<div class="row" id="rpl">
+
+ <div class="cell"><div class="scr tpl" style="--body:#e6e1f2;--screen:#9fd4f5;--bg:#fff;--wing:#fff;--bread:#e8c27a">
+  <div class="desk"></div>
+  <div class="menu"><svg class="i" width="14" height="14"><use href="#spool"/></svg><b>PrintDesk</b><span>Archivo</span><span>Ver</span><span>Especial</span><span class="sp"></span><span>☀ 14°</span><span>10:42</span></div>
+  <div class="win" style="left:60px;top:70px;width:360px;height:300px">
+   <div class="tb"><div class="cb"></div><div class="ttl">Bienvenido</div></div>
+   <div class="center" style="inset:24px 0 0 0"><svg class="i" width="128" height="128"><use href="#happy"/></svg>
+   <div style="font-size:28px;margin-top:12px;font-weight:600">Bienvenido</div>
+   <div class="hint" style="margin-top:6px">Welcome · Benvingut</div>
+   <div class="hint" style="margin-top:16px">Buscando la impresora…</div></div>
+  </div>
+ </div><div class="lbl">Platinum · Arranque</div></div>
+
+ <div class="cell"><div class="scr tpl" style="--body:#e6e1f2;--screen:#9fd4f5;--bg:#fff;--wing:#fff;--bread:#e8c27a">
+  <div class="desk"></div>
+  <div class="menu"><svg class="i" width="14" height="14"><use href="#spool"/></svg><b>PrintDesk</b><span>Archivo</span><span>Ver</span><span>Especial</span><span class="sp"></span><span>☀ 14°</span><span>10:42</span></div>
+  <div class="win" style="left:24px;top:48px;width:432px;height:300px">
+   <div class="tb"><div class="cb"></div><div class="ttl">Imprimiendo</div></div>
+   <div class="pad">
+    <div style="display:flex;gap:12px;align-items:center"><svg class="i" width="40" height="40"><use href="#doc"/></svg>
+     <div><div style="font-size:16px">Benchy_0.2mm.3mf</div><div class="hint">Bambu Lab X1C · imprimiendo</div></div></div>
+    <div style="margin:14px 0 6px;display:flex;justify-content:space-between"><span>Progreso</span><span class="big" style="font-size:22px">42%</span></div>
+    <div class="bar"><i style="width:42%"></i></div>
+    <div class="k" style="margin-top:12px"><span>Tiempo restante</span><span>1 h 12 min</span></div>
+    <div class="k"><span>Capa</span><span>87 / 214</span></div>
+    <div class="k"><span>Boquilla</span><span>220° / 220°</span></div>
+    <div class="k"><span>Cama</span><span>60° / 60°</span></div>
+   </div>
+  </div>
+  <div class="win" style="left:24px;top:362px;width:432px;height:92px"><div class="pad" style="padding:10px 16px"><div class="hint">Termina a las 11:54 · Filamento: PLA Negro (AMS 1) · Cámara: luz apagada</div></div></div>
+ </div><div class="lbl">Platinum · Progreso</div></div>
+
+ <div class="cell"><div class="scr tpl dark" style="--body:#d9d3ea;--screen:#000;--bg:#000;--wing:#fff;--bread:#e8c27a;--ink:#000">
+  <style>.tpl.dark svg use{ }</style>
+  <svg class="i" width="64" height="44" style="position:absolute;left:70px;top:60px;transform:rotate(18deg)"><use href="#toaster"/></svg>
+  <svg class="i" width="64" height="44" style="position:absolute;left:250px;top:30px;transform:rotate(18deg)"><use href="#toaster"/></svg>
+  <svg class="i" width="64" height="44" style="position:absolute;left:170px;top:190px;transform:rotate(18deg)"><use href="#toaster"/></svg>
+  <svg class="i" width="64" height="44" style="position:absolute;left:380px;top:150px;transform:rotate(18deg)"><use href="#toaster"/></svg>
+  <svg class="i" width="64" height="44" style="position:absolute;left:30px;top:300px;transform:rotate(18deg)"><use href="#toaster"/></svg>
+  <svg class="i" width="64" height="44" style="position:absolute;left:300px;top:340px;transform:rotate(18deg)"><use href="#toaster"/></svg>
+  <div style="position:absolute;left:0;right:0;bottom:14px;text-align:center;color:#ddd;font-weight:400;font-size:12px">Impresora en reposo · toca para volver · 10:42</div>
+ </div><div class="lbl">Platinum · Salvapantallas (en color las tostadoras llevan pan)</div></div>
+
+ <div class="cell"><div class="scr tpl" style="--body:#e6e1f2;--screen:#9fd4f5;--bg:#fff;--wing:#fff;--bread:#e8c27a">
+  <div class="desk"></div>
+  <div class="menu"><svg class="i" width="14" height="14"><use href="#spool"/></svg><b>PrintDesk</b><span>Archivo</span><span>Ver</span><span>Especial</span><span class="sp"></span><span>10:42</span></div>
+  <div class="win" style="left:34px;top:44px;width:412px;height:410px">
+   <div class="tb"><div class="cb"></div><div class="ttl">Panel de control</div></div>
+   <div class="pad">
+    <div class="k"><span>WiFi</span><span class="inset" style="padding:1px 10px">MiCasa_5G</span></div>
+    <div class="k"><span>IP impresora</span><span class="inset" style="padding:1px 10px">192.168.1.57</span></div>
+    <div class="k"><span>Nº de serie</span><span class="inset" style="padding:1px 10px">00M00A…</span></div>
+    <div class="k"><span>Código de acceso</span><span class="inset" style="padding:1px 10px">••••••••</span></div>
+    <div class="k"><span>Tema</span><span class="inset" style="padding:1px 10px">Platinum ▾</span></div>
+    <div class="k"><span>Idioma</span><span class="inset" style="padding:1px 10px">Español ▾</span></div>
+    <div class="k"><span>Salvapantallas</span><span class="inset" style="padding:1px 10px">5 min ▾</span></div>
+    <div style="margin-top:14px" class="hint">También desde el móvil:<br>WiFi «PrintDesk-Setup» → 192.168.4.1</div>
+    <div style="text-align:right;margin-top:10px"><span class="btn">Cancelar</span> &nbsp;<span class="btn" style="border:2px solid #234;">Guardar</span></div>
+   </div>
+  </div>
+ </div><div class="lbl">Platinum · Panel de control</div></div>
+</div>
+</body></html>
