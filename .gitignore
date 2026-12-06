@@ -1,0 +1,8 @@
+sim/vendor/
+sim/build/
+sim/shots/
+build/
+managed_components/
+sdkconfig
+sdkconfig.old
+.DS_Store

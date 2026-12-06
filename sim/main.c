@@ -1,0 +1,90 @@
+// Simulador de escritorio: ventana SDL 480x480 con la UI real y datos de prueba.
+//   printdesk_sim [--theme 84|platinum] [--screen welcome|progress] [--lang en|es]
+//                 [--warp N] [--shots dir]   (vuelca BMP de cada pantalla y sale)
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include "lvgl.h"
+#include <SDL2/SDL.h>
+#include "ui.h"
+#include "i18n.h"
+
+static void save_bmp(const char *path, const lv_draw_buf_t *buf)
+{
+    const uint32_t w = buf->header.w, h = buf->header.h, img = w * h * 4, off = 54;
+    uint8_t hdr[54] = {0};
+    hdr[0] = 'B'; hdr[1] = 'M';
+    uint32_t fs = off + img, ih = 40; int32_t nh = -(int32_t)h; uint16_t pl = 1, bpp = 32;
+    memcpy(hdr + 2, &fs, 4); memcpy(hdr + 10, &off, 4); memcpy(hdr + 14, &ih, 4);
+    memcpy(hdr + 18, &w, 4); memcpy(hdr + 22, &nh, 4); memcpy(hdr + 26, &pl, 2);
+    memcpy(hdr + 28, &bpp, 2); memcpy(hdr + 34, &img, 4);
+    FILE *f = fopen(path, "wb");
+    if (!f) { perror(path); return; }
+    fwrite(hdr, 1, 54, f);
+    for (uint32_t y = 0; y < h; y++) fwrite(buf->data + y * buf->header.stride, 1, w * 4, f);
+    fclose(f);
+    printf("captura: %s\n", path);
+}
+
+static void shot(const char *dir, const char *name)
+{
+    lv_timer_handler(); lv_timer_handler();
+    lv_draw_buf_t *snap = lv_snapshot_take(lv_screen_active(), LV_COLOR_FORMAT_XRGB8888);
+    if (!snap) { fprintf(stderr, "snapshot fallo\n"); return; }
+    char path[512];
+    snprintf(path, sizeof(path), "%s/%s.bmp", dir, name);
+    save_bmp(path, snap);
+    lv_draw_buf_destroy(snap);
+}
+
+// Un trabajo de impresion que avanza con el reloj virtual.
+static void synth(printer_state_t *p, long t)
+{
+    memset(p, 0, sizeof(*p));
+    p->state = PRN_RUNNING;
+    strcpy(p->name, "Benchy_0.2mm.3mf");
+    strcpy(p->model, "X1C");
+    p->percent = 42 + (int)((t / 20) % 58);
+    p->total_layers = 214;
+    p->layer = p->total_layers * p->percent / 100;
+    p->remaining_min = (100 - p->percent) * 172 / 100;
+    p->nozzle = 220; p->nozzle_target = 220; p->bed = 60; p->bed_target = 60;
+}
+
+int main(int argc, char **argv)
+{
+    theme_id_t theme = THEME_1984; ui_screen_t screen = SCREEN_PROGRESS;
+    const char *shots = NULL; int warp = 1;
+    for (int i = 1; i < argc; i++) {
+        if (!strcmp(argv[i], "--theme") && i + 1 < argc) theme = !strcmp(argv[++i], "platinum") ? THEME_PLATINUM : THEME_1984;
+        else if (!strcmp(argv[i], "--screen") && i + 1 < argc) screen = !strcmp(argv[++i], "welcome") ? SCREEN_WELCOME : SCREEN_PROGRESS;
+        else if (!strcmp(argv[i], "--lang") && i + 1 < argc) i18n_set_lang(i18n_lang_from_code(argv[++i]));
+        else if (!strcmp(argv[i], "--warp") && i + 1 < argc) warp = atoi(argv[++i]);
+        else if (!strcmp(argv[i], "--shots") && i + 1 < argc) shots = argv[++i];
+        else { fprintf(stderr, "uso: %s [--theme 84|platinum] [--screen welcome|progress] [--lang en|es] [--warp N] [--shots dir]\n", argv[0]); return 1; }
+    }
+    lv_init();
+    lv_tick_set_cb(SDL_GetTicks);
+    lv_display_t *d = lv_sdl_window_create(480, 480);
+    lv_sdl_window_set_title(d, "PrintDesk - sim");
+    lv_sdl_mouse_create();
+    ui_init(theme);
+
+    printer_state_t p;
+    synth(&p, 0);
+    ui_update(&p, 10, 42);
+
+    if (shots) {
+        ui_show(SCREEN_WELCOME);  shot(shots, "welcome");
+        ui_show(SCREEN_PROGRESS); shot(shots, "progress");
+        return 0;
+    }
+    ui_show(screen);
+    long last = -1;
+    for (;;) {
+        uint32_t ms = lv_timer_handler();
+        SDL_Delay(ms == LV_NO_TIMER_READY || ms > 20 ? 20 : ms);
+        long t = (long)((uint64_t)SDL_GetTicks() * warp / 1000);
+        if (t != last) { last = t; synth(&p, t); ui_update(&p, 10 + (int)(t / 3600) % 14, 42 + (int)(t / 60) % 18); }
+    }
+}
