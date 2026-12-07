@@ -16,3 +16,8 @@ target_link_libraries(lvgl PUBLIC SDL2::SDL2)
 add_executable(printdesk_sim main.c settings_sim.c ${ROOT}/core/settings.c ${ROOT}/ui/ui.c ${ROOT}/ui/widgets.c ${ROOT}/ui/app_settings.c ${ROOT}/ui/app_pomodoro.c ${ROOT}/ui/app_weather.c ${ROOT}/ui/app_printer.c ${ROOT}/core/bambu.c ${ROOT}/core/pomodoro.c ${ROOT}/core/weather.c ${ROOT}/core/aemet.c $ENV{IDF_PATH}/components/json/cJSON/cJSON.c ${ROOT}/ui/theme.c ${ROOT}/ui/i18n.c ${ROOT}/ui/sprites.c ${ROOT}/ui/icons_data.c)
 target_include_directories(printdesk_sim PRIVATE ${ROOT}/ui ${ROOT}/core $ENV{IDF_PATH}/components/json/cJSON)
 target_link_libraries(printdesk_sim lvgl m)
+
+# La misma version que el firmware (PROJECT_VER del CMakeLists.txt de la raiz)
+file(STRINGS ${ROOT}/CMakeLists.txt PD_VER_LINE REGEX "set\\(PROJECT_VER")
+string(REGEX MATCH "\"([^\"]+)\"" _ "${PD_VER_LINE}")
+target_compile_definitions(printdesk_sim PRIVATE PRINTDESK_VERSION="${CMAKE_MATCH_1}")

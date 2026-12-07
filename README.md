@@ -23,6 +23,8 @@ Made to live inside two printable cases: a tiny 1984-style computer and a transl
 | ![](docs/img/platinum_2_desktop.png) | ![](docs/img/platinum_3_printer_0.png) | ![](docs/img/platinum_3_printer_1.png) | ![](docs/img/platinum_3_printer_2.png) |
 | **Weather** | **24 h chart** | **Pomodoro** | **1984 theme** |
 | ![](docs/img/platinum_4_weather_0.png) | ![](docs/img/platinum_4_weather_1.png) | ![](docs/img/platinum_4b_pomodoro.png) | ![](docs/img/84_2_desktop.png) |
+| **Settings** | **Update available** | **Updating over Wi-Fi** | **1984 settings** |
+| ![](docs/img/platinum_5_ajustes_red.png) | ![](docs/img/platinum_5b_update.png) | ![](docs/img/platinum_5c_downloading.png) | ![](docs/img/84_5_ajustes_red.png) |
 
 ## Hardware
 
