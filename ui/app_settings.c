@@ -34,7 +34,7 @@ static const field_def_t FIELDS[F_COUNT] = {
 #endif
 
 static lv_obj_t *lay, *tabs[3], *panels[3], *values[F_COUNT];
-static lv_obj_t *theme_btn[2], *lang_btn[2], *saver_btn[3];
+static lv_obj_t *theme_btn[2], *lang_btn[2], *saver_btn[3], *bright_btn[4], *auto_btn[4];
 static lv_obj_t *editor, *editor_ta, *phone;
 static int cur_tab;
 
@@ -53,7 +53,10 @@ static void refresh_values(void)
     for (int i = 0; i < 2; i++) ui_button_set_selected(theme_btn[i], s->theme == i);
     for (int i = 0; i < 2; i++) ui_button_set_selected(lang_btn[i], s->lang == i);
     static const int SAVER[3] = {1, 5, 15};
-    for (int i = 0; i < 3; i++) ui_button_set_selected(saver_btn[i], s->saver_min == SAVER[i]);
+    (void)SAVER;
+    static const int BRIGHT[4] = {25, 50, 75, 100}, AUTO[4] = {0, 5, 10, 20};
+    for (int i = 0; i < 4; i++) ui_button_set_selected(bright_btn[i], s->brightness == BRIGHT[i]);
+    for (int i = 0; i < 4; i++) ui_button_set_selected(auto_btn[i], s->autoplay_s == AUTO[i]);
 }
 
 // ---------------------------------------------------------------- editor
@@ -172,11 +175,15 @@ static void on_tab(lv_event_t *e) { ui_settings_tab((int)(intptr_t)lv_event_get_
 
 static void on_choice(lv_event_t *e)
 {
-    const int v = (int)(intptr_t)lv_event_get_user_data(e);   // grupo*100 + valor
+    const int v = (int)(intptr_t)lv_event_get_user_data(e);
     settings_t s = *ui_settings();
-    if (v / 100 == 0) s.theme = (uint8_t)(v % 100);
-    else if (v / 100 == 1) s.lang = (uint8_t)(v % 100);
-    else s.saver_min = (uint8_t)(v % 100);
+    // grupo*1000 + valor
+    const int g = v / 1000, val = v % 1000;
+    if (g == 0) s.theme = (uint8_t)val;
+    else if (g == 1) s.lang = (uint8_t)val;
+    else if (g == 2) s.saver_min = (uint8_t)val;
+    else if (g == 3) s.brightness = (uint8_t)val;
+    else s.autoplay_s = (uint8_t)val;
     ui_settings_apply(&s);
     refresh_values();
 }
@@ -213,7 +220,7 @@ static lv_obj_t *choice_row(lv_obj_t *parent, int y, str_id_t caption, const cha
     lv_obj_set_flex_flow(r, LV_FLEX_FLOW_ROW);
     lv_obj_set_style_pad_column(r, 10, 0);
     for (int i = 0; i < n; i++)
-        out[i] = ui_button(r, opts[i], on_choice, (void *)(intptr_t)(group * 100 + vals[i]));
+        out[i] = ui_button(r, opts[i], on_choice, (void *)(intptr_t)(group * 1000 + vals[i]));
     return r;
 }
 
@@ -274,10 +281,16 @@ void app_settings_build(void)
     static const char *LANGS[2] = {"English", "Espanol"};
     static const char *SAVERS[3] = {"1 min", "5 min", "15 min"};
     static const int V01[2] = {0, 1}, VS[3] = {1, 5, 15};
+    static const char *BRIGHTS[4] = {"25%", "50%", "75%", "100%"};
+    static const char *AUTOS[4] = {"-", "5 s", "10 s", "20 s"};
+    static const int VB[4] = {25, 50, 75, 100}, VA[4] = {0, 5, 10, 20};
+    AUTOS[0] = tr(S_NO);
     choice_row(p, 0, S_THEME, THEMES, 2, 0, V01, theme_btn);
-    choice_row(p, 66, S_LANG, LANGS, 2, 1, V01, lang_btn);
-    field(p, 132, F_CITY);
-    choice_row(p, 198, S_SAVER, SAVERS, 3, 2, VS, saver_btn);
+    choice_row(p, 62, S_LANG, LANGS, 2, 1, V01, lang_btn);
+    field(p, 124, F_CITY);
+    choice_row(p, 186, S_BRIGHTNESS, BRIGHTS, 4, 3, VB, bright_btn);
+    choice_row(p, 248, S_AUTOPLAY, AUTOS, 4, 4, VA, auto_btn);
+    (void)SAVERS; (void)VS;   // salvapantallas retirado (Quique, 7-dic-2026); saver_min se queda en settings_t
 
     refresh_values();
     ui_settings_tab(cur_tab);

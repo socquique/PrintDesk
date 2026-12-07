@@ -3,6 +3,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <math.h>
+#include <ctype.h>
 
 // Codigos WMO de Open-Meteo agrupados en los 7 iconos que tenemos.
 wx_kind_t weather_kind_from_wmo(int c)
@@ -18,17 +19,28 @@ wx_kind_t weather_kind_from_wmo(int c)
 
 void weather_geo_url(char *out, size_t size, const char *city, const char *lang)
 {
-    char enc[96];
+    char enc[96], cc[3] = "";
+    size_t clen = strlen(city);
+    const char *comma = strrchr(city, ',');
+    if (comma) {                                   // «Ciudad, CC»
+        const char *c = comma + 1;
+        while (*c == ' ') c++;
+        if (strlen(c) == 2 && isalpha((unsigned char)c[0]) && isalpha((unsigned char)c[1])) {
+            cc[0] = (char)toupper((unsigned char)c[0]); cc[1] = (char)toupper((unsigned char)c[1]); cc[2] = 0;
+            clen = (size_t)(comma - city);
+            while (clen && city[clen - 1] == ' ') clen--;
+        }
+    }
     size_t j = 0;
-    for (size_t i = 0; city[i] && j + 4 < sizeof(enc); i++) {
+    for (size_t i = 0; i < clen && city[i] && j + 4 < sizeof(enc); i++) {
         const unsigned char ch = (unsigned char)city[i];
         if ((ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || (ch >= '0' && ch <= '9') || ch == '-' || ch == '.')
             enc[j++] = (char)ch;
         else j += (size_t)snprintf(enc + j, sizeof(enc) - j, "%%%02X", ch);
     }
     enc[j] = 0;
-    snprintf(out, size, "https://geocoding-api.open-meteo.com/v1/search?name=%s&count=1&language=%s&format=json",
-             enc, lang);
+    snprintf(out, size, "https://geocoding-api.open-meteo.com/v1/search?name=%s&count=1&language=%s&format=json%s%s",
+             enc, lang, cc[0] ? "&countryCode=" : "", cc);
 }
 
 bool weather_parse_geo(weather_t *w, const char *json, size_t len)
@@ -44,6 +56,13 @@ bool weather_parse_geo(weather_t *w, const char *json, size_t len)
         w->lat = lat->valuedouble;
         w->lon = lon->valuedouble;
         snprintf(w->place, sizeof(w->place), "%s", cJSON_IsString(name) ? name->valuestring : "");
+        const cJSON *v = cJSON_GetObjectItemCaseSensitive(r, "country_code");
+        snprintf(w->cc, sizeof(w->cc), "%s", cJSON_IsString(v) ? v->valuestring : "");
+        v = cJSON_GetObjectItemCaseSensitive(r, "admin1");
+        snprintf(w->admin1, sizeof(w->admin1), "%s", cJSON_IsString(v) ? v->valuestring : "");
+        v = cJSON_GetObjectItemCaseSensitive(r, "admin2");
+        snprintf(w->admin2, sizeof(w->admin2), "%s", cJSON_IsString(v) ? v->valuestring : "");
+        w->aemet_code = aemet_code_for(w->cc, w->admin1, w->admin2, w->lat, w->lon);
     }
     cJSON_Delete(root);
     return ok;

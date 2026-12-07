@@ -146,6 +146,7 @@ void app_printer_build(void)
 void app_printer_reset(void) { tv = NULL; memset(gray, 0, sizeof(gray)); }
 
 void ui_printer_page(int page) { if (tv) ui_pager_go(tv, page); }
+lv_obj_t *app_printer_tv(void) { return tv; }
 
 // ---------------------------------------------------------------- datos
 static void set_swatch(lv_obj_t *s, uint32_t rgba, bool present)

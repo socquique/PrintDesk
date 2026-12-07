@@ -11,4 +11,5 @@ PrintDesk includes or uses:
 - Printer model prefixes in `core/bambu.c` are taken from **BambuHelper** by Rafał Stolarek — MIT License, Copyright (c) 2026 Rafał Stolarek. https://github.com/Keralots/BambuHelper
 - Bambu Lab MQTT message format documented by **OpenBambuAPI**. https://github.com/Doridian/OpenBambuAPI
 - Weather data by **Open-Meteo.com**, licensed under CC BY 4.0. https://open-meteo.com/
+- Official weather warnings for Spain: **Fuente: AEMET** (Agencia Estatal de Meteorología), reused under its legal notice. https://www.aemet.es/es/nota_legal
 - Icons were generated for this project with PixelLab and edited by hand.

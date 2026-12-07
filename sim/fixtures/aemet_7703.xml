@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>AEMET - Avisos de fenómenos meteorológicos adversos - Alicante</title>
+    <link>https://www.aemet.es/es/eltiempo/prediccion/avisos?p=7703</link>
+    <description>Avisos de fenómenos meteorológicos adversos según el Plan Meteoalerta de la Agencia Estatal de Meteorología (AEMET) para Alicante.</description>
+    <language>es</language>
+    <copyright>https://www.aemet.es/es/nota_legal</copyright>
+    <pubDate>2026-12-07T07:56:43+00:00</pubDate>
+    <lastBuildDate>2026-12-07T07:56:43+00:00</lastBuildDate>
+    <image>
+      <url>https://www.aemet.es/imagenes/gif/logo_AEMET_web.gif</url>
+    </image>
+    <item>
+      <title>Estado completo de avisos para Alicante</title>
+      <description>Fichero tar.gz que contiene todos los avisos para Alicante de 08:56 07-12-2026 CET (UTC+1) a 23:59 09-12-2026 CET (UTC+1).</description>
+      <link>https://www.aemet.es/documentos_d/eltiempo/prediccion/avisos/cap/Z_CAP_C_LEMM_20261207075643_AFAP7703.tar.gz</link>
+      <guid>Z_CAP_C_LEMM_20261207075643_AFAP7703.tar.gz</guid>
+      <pubDate>2026-12-07T07:56:43+00:00</pubDate>
+    </item>
+    <item>
+      <title>Aviso. Nivel amarillo. Lluvias. Litoral sur de Alicante</title>
+      <description>Aviso de precipitación acumulada en una hora de nivel amarillo de 08:00 07-12-2026 CET (UTC+1) a 11:59 07-12-2026 CET (UTC+1).</description>
+      <link>https://www.aemet.es/documentos_d/eltiempo/prediccion/avisos/cap/Z_CAP_C_LEMM_20261207075643_AFAZ770303PRP10711.xml</link>
+      <guid>Z_CAP_C_LEMM_20261207075643_AFAZ770303PRP10711.xml</guid>
+      <pubDate>2026-12-07T07:56:43+00:00</pubDate>
+    </item>
+    <item>
+      <title>Aviso. Nivel amarillo. Lluvias. Litoral norte de Alicante</title>
+      <description>Aviso de precipitación acumulada en una hora de nivel amarillo de 08:00 07-12-2026 CET (UTC+1) a 11:59 07-12-2026 CET (UTC+1).</description>
+      <link>https://www.aemet.es/documentos_d/eltiempo/prediccion/avisos/cap/Z_CAP_C_LEMM_20261206103311_AFAZ770301PRP10711.xml</link>
+      <guid>Z_CAP_C_LEMM_20261206103311_AFAZ770301PRP10711.xml</guid>
+      <pubDate>2026-12-06T10:33:11+00:00</pubDate>
+    </item>
+    <item>
+      <title>Aviso. Nivel amarillo. Lluvias. Litoral norte de Alicante</title>
+      <description>Aviso de precipitación acumulada en 12 horas de nivel amarillo de 08:00 07-12-2026 CET (UTC+1) a 11:59 07-12-2026 CET (UTC+1).</description>
+      <link>https://www.aemet.es/documentos_d/eltiempo/prediccion/avisos/cap/Z_CAP_C_LEMM_20261206103311_AFAZ770301PRP20711.xml</link>
+      <guid>Z_CAP_C_LEMM_20261206103311_AFAZ770301PRP20711.xml</guid>
+      <pubDate>2026-12-06T10:33:11+00:00</pubDate>
+    </item>
+  </channel>
+</rss>

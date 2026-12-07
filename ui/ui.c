@@ -13,6 +13,22 @@ static int boot_pct;
 static lv_image_dsc_t *bar_pattern;      // relleno de las barras de progreso (por tema)
 
 static settings_t g_set;
+static ui_screen_t g_screen = SCREEN_BOOT;
+static lv_timer_t *auto_timer;
+static int auto_count;
+
+// Avance automatico de paginas en Impresora y Tiempo (Ajustes > Pantalla)
+void ui_autoplay_touch(void) { auto_count = 0; }
+
+static void auto_tick(lv_timer_t *t)
+{
+    (void)t;
+    if (!g_set.autoplay_s || (g_screen != SCREEN_PRINTER && g_screen != SCREEN_WEATHER)) { auto_count = 0; return; }
+    if (++auto_count < g_set.autoplay_s) return;
+    auto_count = 0;
+    lv_obj_t *tv = g_screen == SCREEN_PRINTER ? app_printer_tv() : app_weather_tv();
+    if (tv) ui_pager_next(tv);
+}
 static ui_settings_cb_t g_on_change;
 static printer_state_t g_last;
 static int g_hour, g_min;
@@ -162,6 +178,7 @@ void ui_init(const settings_t *s, ui_settings_cb_t on_change)
     ui_show(SCREEN_BOOT);
     boot_pct = 0;
     boot_timer = lv_timer_create(boot_tick, 100, NULL);
+    if (!auto_timer) auto_timer = lv_timer_create(auto_tick, 1000, NULL);
 }
 
 const settings_t *ui_settings(void) { return &g_set; }
@@ -203,6 +220,8 @@ void ui_boot_set_progress(int pct)
 void ui_show(ui_screen_t s)
 {
     if (s != SCREEN_BOOT && boot_timer) { lv_timer_delete(boot_timer); boot_timer = NULL; }
+    g_screen = s;
+    auto_count = 0;
     if (s != SCREEN_SETTINGS) {       // al salir de Ajustes se cierran teclado y QR
         ui_settings_edit(-1);
         ui_settings_phone(false);

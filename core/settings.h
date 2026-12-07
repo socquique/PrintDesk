@@ -14,6 +14,9 @@ typedef struct {
     uint8_t theme;          // theme_id_t
     uint8_t lang;           // lang_t
     uint8_t saver_min;      // salvapantallas: 1, 5 o 15 min
+    // Anadidos en 0.2.0: siempre AL FINAL (NVS acepta el blob corto de 0.1.0)
+    uint8_t brightness;     // % de la retroiluminacion: 25, 50, 75 o 100
+    uint8_t autoplay_s;     // paginas de Impresora y Tiempo: 0 = no, 5, 10 o 20 s
 } settings_t;
 
 void settings_defaults(settings_t *s);

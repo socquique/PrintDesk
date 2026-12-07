@@ -27,6 +27,7 @@ static void on_settings(const settings_t *s)
 {
     // Se llama desde la tarea de LVGL (evento de la UI): NVS escribe en ~ms.
     settings_save(s);
+    if (s->brightness != s_cur.brightness) bsp_display_brightness_set(s->brightness);
     s_cur = *s;
     net_apply(s);
 }
@@ -44,9 +45,13 @@ void app_main(void)
     settings_load(&set);
     s_cur = set;
 
-    lv_display_t *disp = bsp_display_start();
+    // La tarea de LVGL rehace toda la interfaz al cambiar tema o idioma (y guarda
+    // en NVS desde los eventos): con los 7 KB por defecto se desbordaba.
+    bsp_display_cfg_t dcfg = {.lvgl_port_cfg = ESP_LVGL_PORT_INIT_CONFIG()};
+    dcfg.lvgl_port_cfg.task_stack = 16 * 1024;
+    lv_display_t *disp = bsp_display_start_with_config(&dcfg);
     if (!disp) { ESP_LOGE(TAG, "no arranca la pantalla"); return; }
-    bsp_display_brightness_set(80);
+    bsp_display_brightness_set(set.brightness ? set.brightness : 75);
 
     bsp_display_lock(0);
     ui_init(&set, on_settings);

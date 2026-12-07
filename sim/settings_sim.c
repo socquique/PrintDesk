@@ -30,6 +30,8 @@ void settings_load(settings_t *s)
         if (!strcmp(k, "theme")) s->theme = (uint8_t)atoi(v);
         else if (!strcmp(k, "lang")) s->lang = (uint8_t)atoi(v);
         else if (!strcmp(k, "saver_min")) s->saver_min = (uint8_t)atoi(v);
+        else if (!strcmp(k, "brightness")) s->brightness = (uint8_t)atoi(v);
+        else if (!strcmp(k, "autoplay_s")) s->autoplay_s = (uint8_t)atoi(v);
     }
     fclose(f);
 }
@@ -40,6 +42,7 @@ void settings_save(const settings_t *s)
     if (!f) { perror(path()); return; }
 #define SAVE(n) fprintf(f, #n "=%s\n", s->n);
     STR_FIELDS(SAVE)
-    fprintf(f, "theme=%d\nlang=%d\nsaver_min=%d\n", s->theme, s->lang, s->saver_min);
+    fprintf(f, "theme=%d\nlang=%d\nsaver_min=%d\nbrightness=%d\nautoplay_s=%d\n", s->theme, s->lang,
+            s->saver_min, s->brightness, s->autoplay_s);
     fclose(f);
 }

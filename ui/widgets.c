@@ -212,7 +212,11 @@ static void pager_dots(lv_obj_t *tv)
     }
 }
 
-static void on_page(lv_event_t *e) { pager_dots(lv_event_get_target(e)); }
+static void on_page(lv_event_t *e)
+{
+    pager_dots(lv_event_get_target(e));
+    ui_autoplay_touch();
+}
 
 lv_obj_t *ui_pager(lv_obj_t *win, int w, int h, int n, lv_obj_t **pages)
 {
@@ -270,4 +274,12 @@ lv_obj_t *ui_page_title(lv_obj_t *page, const char *txt)
     lv_obj_set_style_text_decor(l, LV_TEXT_DECOR_UNDERLINE, 0);
     lv_obj_align(l, LV_ALIGN_TOP_MID, 0, 6);
     return l;
+}
+
+void ui_pager_next(lv_obj_t *tv)
+{
+    lv_obj_t *act = lv_tileview_get_tile_active(tv);
+    const int n = (int)lv_obj_get_child_count(tv);
+    const int cur = act ? (int)lv_obj_get_x(act) / lv_obj_get_width(tv) : 0;
+    if (n > 1) lv_tileview_set_tile_by_index(tv, (uint32_t)((cur + 1) % n), 0, LV_ANIM_ON);
 }

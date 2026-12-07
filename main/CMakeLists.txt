@@ -1,7 +1,7 @@
 # La interfaz y la logica son las mismas que compila el simulador (ui/, core/).
 idf_component_register(
     SRCS "main.c" "lv_mem_psram.c" "settings_nvs.c" "net.c" "bambu_client.c" "weather_client.c"
-         "../core/settings.c" "../core/bambu.c" "../core/pomodoro.c" "../core/weather.c"
+         "../core/settings.c" "../core/bambu.c" "../core/pomodoro.c" "../core/weather.c" "../core/aemet.c"
          "../ui/ui.c" "../ui/widgets.c" "../ui/app_settings.c" "../ui/app_pomodoro.c" "../ui/app_weather.c" "../ui/app_printer.c" "../ui/theme.c"
          "../ui/i18n.c" "../ui/sprites.c" "../ui/icons_data.c"
     INCLUDE_DIRS "." "../ui" "../core"

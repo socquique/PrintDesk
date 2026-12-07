@@ -32,6 +32,8 @@ int ui_line(void);
 // Ocupa la ventana bajo la barra de titulo; devuelve el tileview y rellena pages[].
 lv_obj_t *ui_pager(lv_obj_t *win, int w, int h, int n, lv_obj_t **pages);
 void ui_pager_go(lv_obj_t *tv, int page);
+void ui_pager_next(lv_obj_t *tv);            // pagina siguiente (vuelve a la primera)
+void ui_autoplay_touch(void);                // el usuario ha deslizado: reinicia la cuenta
 // Fila «clave ... valor» a lo ancho; devuelve la etiqueta del valor.
 lv_obj_t *ui_kv_row(lv_obj_t *parent, int x, int y, int w, const char *key, const lv_font_t *val_font);
 // Titulo centrado de una pagina
@@ -49,5 +51,7 @@ void app_weather_reset(void);
 void app_printer_build(void);
 void app_printer_update(const printer_state_t *p, int hour, int minute);
 void app_printer_reset(void);
+lv_obj_t *app_printer_tv(void);
+lv_obj_t *app_weather_tv(void);
 lv_obj_t *ui_progress_bar(lv_obj_t *parent, int x, int y, int w, int h);   // devuelve el relleno
 void ui_menu_set_temp(const char *txt);

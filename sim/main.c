@@ -91,7 +91,7 @@ static void on_settings(const settings_t *s)
 int main(int argc, char **argv)
 {
     int theme = -1, lang = -1; ui_screen_t screen = SCREEN_BOOT;
-    const char *shots = NULL; int warp = 1;
+    const char *shots = NULL; int warp = 1; bool own_alerts = false;
     for (int i = 1; i < argc; i++) {
         if (!strcmp(argv[i], "--theme") && i + 1 < argc) theme = !strcmp(argv[++i], "platinum") ? THEME_PLATINUM : THEME_1984;
         else if (!strcmp(argv[i], "--screen") && i + 1 < argc) {
@@ -102,6 +102,7 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "--lang") && i + 1 < argc) lang = i18n_lang_from_code(argv[++i]);
         else if (!strcmp(argv[i], "--warp") && i + 1 < argc) warp = atoi(argv[++i]);
         else if (!strcmp(argv[i], "--shots") && i + 1 < argc) shots = argv[++i];
+        else if (!strcmp(argv[i], "--own-alerts")) own_alerts = true;
         else { fprintf(stderr, "uso: %s [--theme 84|platinum] [--screen boot|desktop|printer|weather|settings] [--lang en|es] [--warp N] [--shots dir]\n", argv[0]); return 1; }
     }
     lv_init();
@@ -133,10 +134,17 @@ int main(int argc, char **argv)
         size_t n;
         const char *fc = read_file("sim/fixtures/openmeteo_forecast.json", &n);
         if (fc) weather_parse_forecast(&w, fc, n);
-        // Para ver la pagina de avisos: tormenta hoy y rachas fuertes manana
-        w.alert[0] = (typeof(w.alert[0])){WXA_STORM, 0, 0, 1};
-        w.alert[1] = (typeof(w.alert[0])){WXA_WIND, 1, 85, 2};
-        w.nalerts = 2;
+        // Avisos oficiales de ejemplo: feed real de AEMET para Alicante (7-dic-2026).
+        // Con --own-alerts se ven los propios (ciudad fuera de Espana).
+        if (!own_alerts) {
+            w.aemet_code = 7703;
+            const char *rss = read_file("sim/fixtures/aemet_7703.xml", &n);
+            if (rss) { w.nofficial = aemet_parse(rss, n, 0, w.official, AEMET_MAX); w.official_ok = true; }
+        } else {
+            w.alert[0] = (typeof(w.alert[0])){WXA_STORM, 0, 0, 1};
+            w.alert[1] = (typeof(w.alert[0])){WXA_WIND, 1, 85, 2};
+            w.nalerts = 2;
+        }
         ui_set_weather(&w, WXS_OK);
     }
 

@@ -22,7 +22,7 @@ static const char *T[LANG_COUNT][S_COUNT] = {
         "Next hours", "7 days", "Details", "Alerts", "Feels like", "Gusts", "Pressure", "UV index",
         "Sunrise", "Sunset", "Rain today", "No alerts", "From the forecast\n(not official)", "Max / min",
         "Storms", "Heavy rain", "Strong gusts", "Heat", "Frost", "Snow", "Very high UV",
-        "today", "tomorrow", "alerts", "Next 24 hours", "Temperature", "Rain %",
+        "today", "tomorrow", "alerts", "Next 24 hours", "Temperature", "Rain %", "yellow", "orange", "red", "Official warnings\nSource: AEMET", "Brightness", "Auto-advance pages", "No",
         "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"},
     [LANG_ES] = {"PrintDesk", "Archivo", "Ver", "Especial",
         "Bienvenido", "Welcome - Benvingut", "Buscando impresora...",
@@ -43,10 +43,11 @@ static const char *T[LANG_COUNT][S_COUNT] = {
         "Proximas horas", "7 dias", "Detalles", "Avisos", "Sensacion", "Rachas", "Presion", "Indice UV",
         "Amanecer", "Atardecer", "Lluvia hoy", "Sin avisos", "Segun la prevision\n(no son oficiales)", "Max / min",
         "Tormentas", "Lluvia fuerte", "Rachas fuertes", "Calor", "Heladas", "Nieve", "UV muy alto",
-        "hoy", "manana", "avisos", "Proximas 24 horas", "Temperatura", "Lluvia %",
+        "hoy", "manana", "avisos", "Proximas 24 horas", "Temperatura", "Lluvia %", "amarillo", "naranja", "rojo", "Avisos oficiales\nFuente: AEMET", "Brillo", "Pasar paginas solo", "No",
         "Lun", "Mar", "Mie", "Jue", "Vie", "Sab", "Dom"},
 };
 static lang_t g_lang = LANG_EN;
 void i18n_set_lang(lang_t l) { if (l < LANG_COUNT) g_lang = l; }
 lang_t i18n_lang_from_code(const char *c) { return (c && !strcmp(c, "es")) ? LANG_ES : LANG_EN; }
 const char *tr(str_id_t id) { return T[g_lang][id]; }
+lang_t i18n_lang(void) { return g_lang; }

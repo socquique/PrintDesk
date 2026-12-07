@@ -11,9 +11,9 @@ Made to live inside two printable cases: a tiny 1984-style computer and a transl
 ## What it does
 
 - **Printer** — live status of your Bambu Lab printer over **local MQTT** (no cloud, no account): job, progress, layers, time left and finish time. Swipe for more pages: **both nozzles** on dual-nozzle printers (X2D, H2D), **AMS** units with filament colour, type, remaining % and humidity, the external spool, fans, speed mode, Wi-Fi signal, chamber light and HMS alerts.
-- **Weather** — current conditions, a **24-hour chart** (temperature and chance of rain), next hours, 7 days, details (feels like, gusts, pressure, UV, sunrise/sunset) and simple **alerts** worked out from the forecast. Data by [Open-Meteo](https://open-meteo.com/), free and without an API key.
+- **Weather** — current conditions, a **24-hour chart** (temperature and chance of rain), next hours, 7 days and details (feels like, gusts, pressure, UV, sunrise/sunset). Data by [Open-Meteo](https://open-meteo.com/), free and without an API key. **Alerts**: in Spain, the **official AEMET warnings** for your province (Source: AEMET); elsewhere, simple alerts worked out from the forecast (not official). Type `City, CC` (e.g. `Mahon, ES`) if your city name exists in several countries.
 - **Pomodoro** — 25/5 focus timer with a long break every four; it keeps counting with the window closed and pops up when a phase ends.
-- **Settings on the device** — Wi-Fi, printer, city, theme and language with an on-screen keyboard. Everything is stored on the board.
+- **Settings on the device** — Wi-Fi, printer, city, theme, language, brightness and auto-advancing pages (the Printer and Weather pages can turn by themselves every 5, 10 or 20 s), with an on-screen keyboard. Everything is stored on the board.
 - **Two themes**: black-and-white **1984** and **Platinum 1998**. English and Spanish.
 
 | Desktop | Printer | Nozzles | Filament |
@@ -66,7 +66,7 @@ sim/build/printdesk_sim --theme platinum --lang en
 - The printer's TLS certificate is not verified yet (local network only).
 - The time zone is fixed to Central European Time for now.
 - On dual-nozzle printers, the target temperature of each nozzle and which one is active come from a format that has only been checked with the printer idle.
-- Weather alerts are computed from the forecast, **not official warnings**.
+- Outside Spain, weather alerts are computed from the forecast, **not official warnings**.
 
 ## Credits and licence
 

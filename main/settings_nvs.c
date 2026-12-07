@@ -3,6 +3,7 @@
 #include "nvs.h"
 #include "esp_log.h"
 #include <string.h>
+#include <stddef.h>
 
 #define NS "printdesk"
 #define KEY "settings"
@@ -18,8 +19,11 @@ void settings_load(settings_t *s)
     if (nvs_open(NS, NVS_READONLY, &h) != ESP_OK) { ESP_LOGI(TAG, "sin ajustes guardados"); return; }
     blob_t b;
     size_t len = sizeof(b);
-    if (nvs_get_blob(h, KEY, &b, &len) == ESP_OK && len == sizeof(b) && b.version == VERSION) {
-        *s = b.s;
+    const size_t head = offsetof(blob_t, s);
+    // Un blob mas corto es de una version anterior con menos campos (se anaden
+    // siempre al final): se copia lo que hay y el resto queda de fabrica.
+    if (nvs_get_blob(h, KEY, &b, &len) == ESP_OK && len > head && len <= sizeof(b) && b.version == VERSION) {
+        memcpy(s, &b.s, len - head);
         ESP_LOGI(TAG, "ajustes cargados (tema %d, idioma %d)", s->theme, s->lang);
     } else {
         ESP_LOGW(TAG, "ajustes de otra version: se usan los de fabrica");

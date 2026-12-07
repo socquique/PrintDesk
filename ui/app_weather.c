@@ -31,7 +31,7 @@ static lv_obj_t *d_name[WX_DAYS], *d_img[WX_DAYS], *d_temp[WX_DAYS], *d_rain[WX_
 // 4 Detalles
 static lv_obj_t *k_feels, *k_gust, *k_press, *k_uv, *k_rise, *k_set, *k_rain;
 // 5 Avisos
-static lv_obj_t *a_row[WX_MAX_ALERTS], *a_box[WX_MAX_ALERTS], *a_txt[WX_MAX_ALERTS], *a_none;
+static lv_obj_t *a_row[WX_MAX_ALERTS], *a_box[WX_MAX_ALERTS], *a_txt[WX_MAX_ALERTS], *a_sub[WX_MAX_ALERTS], *a_none, *a_note;
 static lv_image_dsc_t *big[7], *mid[7], *small[7];
 static lv_image_dsc_t *yellow_pat;
 
@@ -62,6 +62,36 @@ static void alert_text(char *b, size_t n, int i)
     }
 }
 
+static bool official(void) { return g_wx.aemet_code > 0 && g_wx.official_ok; }
+
+static const char *level_word(int l) { return tr(l >= 3 ? S_LVL_RED : l == 2 ? S_LVL_ORANGE : S_LVL_YELLOW); }
+
+static const char *phen(const aemet_alert_t *a)
+{
+    return i18n_lang() == LANG_EN ? aemet_phen_en(a->phen) : a->phen;
+}
+
+// "07/12 08:00-11:59" o "07/12 08:00 - 08/12 11:59"
+static void span(char *b, size_t n, long long s, long long e)
+{
+    const int sd = (int)(s / 10000 % 100), sm = (int)(s / 1000000 % 100), sh = (int)(s / 100 % 100), smin = (int)(s % 100);
+    const int ed = (int)(e / 10000 % 100), em = (int)(e / 1000000 % 100), eh = (int)(e / 100 % 100), emin = (int)(e % 100);
+    if (!s || !e) { b[0] = 0; return; }
+    if (sd == ed && sm == em) snprintf(b, n, "%02d/%02d %02d:%02d-%02d:%02d", sd, sm, sh, smin, eh, emin);
+    else snprintf(b, n, "%02d/%02d %02d:%02d - %02d/%02d %02d:%02d", sd, sm, sh, smin, ed, em, eh, emin);
+}
+
+static void level_box(lv_obj_t *box, int level)
+{
+    if (th->mono) {                     // naranja y rojo: negro; amarillo: tramado
+        lv_obj_set_style_bg_color(box, level >= 2 ? th->ink : th->paper, 0);
+        lv_obj_set_style_bg_image_src(box, level >= 2 ? NULL : yellow_pat, 0);
+        lv_obj_set_style_bg_image_tiled(box, true, 0);
+    } else {
+        lv_obj_set_style_bg_color(box, lv_color_hex(level >= 3 ? 0xD0342C : level == 2 ? 0xF08A24 : 0xF5C518), 0);
+    }
+}
+
 static void show(lv_obj_t *o, bool v)
 {
     if (v) lv_obj_remove_flag(o, LV_OBJ_FLAG_HIDDEN);
@@ -89,13 +119,25 @@ static void refresh(void)
     lv_label_set_text(l_maxmin, b);
     snprintf(b, sizeof(b), "%s %d km/h\n%s %d%%", tr(S_WX_WIND), g_wx.wind_kmh, tr(S_WX_HUM), g_wx.humidity);
     lv_label_set_text(l_extra, b);
+    if (official()) {
+        show(banner, g_wx.nofficial > 0);
+        if (g_wx.nofficial > 0) {
+            const aemet_alert_t *a = &g_wx.official[0];
+            if (g_wx.nofficial > 1) snprintf(b, sizeof(b), "! AEMET: %s, %s (+%d)", phen(a), level_word(a->level), g_wx.nofficial - 1);
+            else snprintf(b, sizeof(b), "! AEMET: %s, %s\n%s", phen(a), level_word(a->level), a->zone);
+            lv_label_set_text(l_banner, b);
+            lv_obj_set_style_bg_color(banner, th->mono ? th->ink : lv_color_hex(a->level >= 3 ? 0xD0342C : a->level == 2 ? 0xF08A24 : 0xF5C518), 0);
+        }
+    } else {
     show(banner, g_wx.nalerts > 0);
+    if (!th->mono) lv_obj_set_style_bg_color(banner, lv_color_hex(0xF5C518), 0);
     if (g_wx.nalerts > 0) {
         char first[64];
         alert_text(first, sizeof(first), 0);
         if (g_wx.nalerts > 1) snprintf(b, sizeof(b), "! %s (+%d)", first, g_wx.nalerts - 1);
         else snprintf(b, sizeof(b), "! %s", first);
         lv_label_set_text(l_banner, b);
+    }
     }
     // 2 Grafica
     int tmin = 99, tmax = -99;
@@ -146,20 +188,28 @@ static void refresh(void)
     snprintf(b, sizeof(b), "%02d:%02d", sr / 60, sr % 60);  lv_label_set_text(k_rise, b);
     snprintf(b, sizeof(b), "%02d:%02d", ss / 60, ss % 60);  lv_label_set_text(k_set, b);
     snprintf(b, sizeof(b), "%d mm", g_wx.day[0].rain_mm);   lv_label_set_text(k_rain, b);
-    // 5 Avisos
-    show(a_none, g_wx.nalerts == 0);
+    // 6 Avisos: oficiales (AEMET) si la ciudad esta en Espana; si no, los propios
+    const bool off = official();
+    const int na = off ? g_wx.nofficial : g_wx.nalerts;
+    lv_label_set_text(a_note, tr(off ? S_WX_SRC_AEMET : S_WX_ALERTS_NOTE));
+    show(a_none, na == 0);
     for (int i = 0; i < WX_MAX_ALERTS; i++) {
-        show(a_row[i], i < g_wx.nalerts);
-        if (i >= g_wx.nalerts) continue;
-        alert_text(b, sizeof(b), i);
-        lv_label_set_text(a_txt[i], b);
-        const bool orange = g_wx.alert[i].level >= 2;
-        if (th->mono) {                     // naranja: negro; amarillo: tramado
-            lv_obj_set_style_bg_color(a_box[i], orange ? th->ink : th->paper, 0);
-            lv_obj_set_style_bg_image_src(a_box[i], orange ? NULL : yellow_pat, 0);
-            lv_obj_set_style_bg_image_tiled(a_box[i], true, 0);
+        show(a_row[i], i < na);
+        if (i >= na) continue;
+        if (off) {
+            const aemet_alert_t *x = &g_wx.official[i];
+            snprintf(b, sizeof(b), "%s - %s", phen(x), level_word(x->level));
+            lv_label_set_text(a_txt[i], b);
+            char t[48];
+            span(t, sizeof(t), x->start, x->end);
+            snprintf(b, sizeof(b), "%s  %s", x->zone, t);
+            lv_label_set_text(a_sub[i], b);
+            level_box(a_box[i], x->level);
         } else {
-            lv_obj_set_style_bg_color(a_box[i], lv_color_hex(orange ? 0xF08A24 : 0xF5C518), 0);
+            alert_text(b, sizeof(b), i);
+            lv_label_set_text(a_txt[i], b);
+            lv_label_set_text(a_sub[i], "");
+            level_box(a_box[i], g_wx.alert[i].level);
         }
     }
 }
@@ -343,24 +393,27 @@ static void build_alerts(lv_obj_t *pg)
     lv_obj_align(a_none, LV_ALIGN_TOP_MID, 0, 120);
     for (int i = 0; i < WX_MAX_ALERTS; i++) {
         lv_obj_t *r = a_row[i] = ui_plain(pg);
-        lv_obj_set_size(r, PW - 40, 50);
-        lv_obj_set_pos(r, 20, 40 + i * 52);
+        lv_obj_set_size(r, PW - 40, 48);
+        lv_obj_set_pos(r, 20, 36 + i * 50);
         a_box[i] = ui_plain(r);
         lv_obj_set_size(a_box[i], 24, 24);
-        lv_obj_align(a_box[i], LV_ALIGN_LEFT_MID, 0, 0);
+        lv_obj_set_pos(a_box[i], 0, 6);
         lv_obj_set_style_bg_opa(a_box[i], LV_OPA_COVER, 0);
         lv_obj_set_style_border_color(a_box[i], th->ink, 0);
         lv_obj_set_style_border_width(a_box[i], ui_line(), 0);
         a_txt[i] = ui_label(r, "", NULL);
         lv_obj_set_width(a_txt[i], PW - 80);
-        lv_label_set_long_mode(a_txt[i], LV_LABEL_LONG_MODE_WRAP);
-        lv_obj_set_style_text_line_space(a_txt[i], 3, 0);
-        lv_obj_align(a_txt[i], LV_ALIGN_LEFT_MID, 36, 0);
+        lv_label_set_long_mode(a_txt[i], LV_LABEL_LONG_MODE_DOTS);
+        lv_obj_set_pos(a_txt[i], 36, 4);
+        a_sub[i] = ui_label(r, "", &lv_font_montserrat_14);
+        lv_obj_set_width(a_sub[i], PW - 80);
+        lv_label_set_long_mode(a_sub[i], LV_LABEL_LONG_MODE_DOTS);
+        lv_obj_set_pos(a_sub[i], 36, 26);
     }
-    lv_obj_t *note = ui_label(pg, tr(S_WX_ALERTS_NOTE), NULL);
-    lv_obj_set_style_text_align(note, LV_TEXT_ALIGN_CENTER, 0);
-    lv_obj_set_style_text_line_space(note, 4, 0);
-    lv_obj_align(note, LV_ALIGN_BOTTOM_MID, 0, -14);
+    a_note = ui_label(pg, tr(S_WX_ALERTS_NOTE), NULL);
+    lv_obj_set_style_text_align(a_note, LV_TEXT_ALIGN_CENTER, 0);
+    lv_obj_set_style_text_line_space(a_note, 4, 0);
+    lv_obj_align(a_note, LV_ALIGN_BOTTOM_MID, 0, -8);
 }
 
 void app_weather_build(void)
@@ -384,10 +437,11 @@ void app_weather_build(void)
 }
 
 void ui_weather_page(int page) { if (tv) ui_pager_go(tv, page); }
+lv_obj_t *app_weather_tv(void) { return (tv && !lv_obj_has_flag(tv, LV_OBJ_FLAG_HIDDEN)) ? tv : NULL; }
 
 void app_weather_reset(void)
 {
-    tv = msg = NULL;
+    tv = msg = a_note = NULL;
     yellow_pat = NULL;
     memset(big, 0, sizeof(big));        // ui_free_kept ya libero la memoria
     memset(mid, 0, sizeof(mid));

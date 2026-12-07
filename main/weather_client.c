@@ -3,6 +3,7 @@
 #include "net.h"
 #include "ui.h"
 #include <string.h>
+#include <time.h>
 #include "esp_http_client.h"
 #include "esp_crt_bundle.h"
 #include "esp_log.h"
@@ -86,11 +87,25 @@ void weather_client_tick(const settings_t *s)
             next_us = esp_timer_get_time() + (int64_t)RETRY_S * 1000000;
             return;
         }
-        ESP_LOGI(TAG, "ciudad: %s (%.2f, %.2f)", w.place, w.lat, w.lon);
+        ESP_LOGI(TAG, "ciudad: %s (%.2f, %.2f), avisos AEMET: %d", w.place, w.lat, w.lon, w.aemet_code);
     }
     weather_forecast_url(url, sizeof(url), &w);
     if (get(url, &body) && weather_parse_forecast(&w, body.buf, body.len)) {
         ESP_LOGI(TAG, "%d C, codigo %d", w.temp, w.kind);
+        // Avisos oficiales de AEMET (solo Espana). Si fallan, se quedan los ultimos leidos.
+        if (w.aemet_code) {
+            aemet_url(url, sizeof(url), w.aemet_code);
+            if (get(url, &body)) {
+                time_t t = time(NULL);
+                struct tm tm;
+                localtime_r(&t, &tm);
+                const long long now = (((tm.tm_year + 1900) * 100LL + tm.tm_mon + 1) * 100 + tm.tm_mday) * 10000
+                                      + tm.tm_hour * 100 + tm.tm_min;
+                w.nofficial = aemet_parse(body.buf, body.len, now, w.official, AEMET_MAX);
+                w.official_ok = true;
+                ESP_LOGI(TAG, "AEMET %d: %d avisos", w.aemet_code, w.nofficial);
+            }
+        }
         show(&w, WXS_OK); shown = WXS_OK;
         next_us = esp_timer_get_time() + (int64_t)REFRESH_S * 1000000;
     } else {
