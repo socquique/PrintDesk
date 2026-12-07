@@ -193,8 +193,8 @@ static void build_boot(void)
     lv_obj_t *l = layer(SCREEN_BOOT);
     lv_obj_t *c = window(l, 100, 110, 280, 250, NULL, NULL);
     lv_obj_t *im = lv_image_create(c);
-    lv_image_set_src(im, sprite_icon(ICON_APPLE, !th->mono, 6));
-    lv_obj_align(im, LV_ALIGN_TOP_MID, 0, 18);
+    lv_image_set_src(im, sprite_icon(ICON_APPLE, !th->mono, 3));
+    lv_obj_align(im, LV_ALIGN_TOP_MID, 0, 16);
     lv_obj_t *t = label(c, "PrintDesk", NULL);
     lv_obj_align(t, LV_ALIGN_TOP_MID, 0, 130);
     lv_obj_t *s2 = label(c, tr(S_STARTING), NULL);
@@ -231,7 +231,7 @@ static void desk_icon(lv_obj_t *parent, int cx, int cy, icon_id_t icon, str_id_t
     lv_obj_add_flag(box, LV_OBJ_FLAG_CLICKABLE);
     lv_obj_add_event_cb(box, on_icon, LV_EVENT_CLICKED, (void *)(intptr_t)target);
     lv_obj_t *im = lv_image_create(box);
-    lv_image_set_src(im, sprite_icon(icon, !th->mono, 4));
+    lv_image_set_src(im, sprite_icon(icon, !th->mono, 2));
     lv_obj_align(im, LV_ALIGN_TOP_MID, 0, 0);
     lv_obj_t *t = label(box, tr(name), NULL);
     lv_obj_set_style_bg_color(t, th->mono ? th->paper : th->desk_a, 0);
@@ -256,7 +256,7 @@ static void build_placeholder(ui_screen_t id, icon_id_t icon, str_id_t name)
     lv_obj_t *l = layer(id);
     lv_obj_t *c = window(l, 40, 60, 400, 360, tr(name), NULL);
     lv_obj_t *im = lv_image_create(c);
-    lv_image_set_src(im, sprite_icon(icon, !th->mono, 6));
+    lv_image_set_src(im, sprite_icon(icon, !th->mono, 3));
     lv_obj_align(im, LV_ALIGN_TOP_MID, 0, 70);
     lv_obj_t *t = label(c, tr(S_SOON), NULL);
     lv_obj_align(t, LV_ALIGN_TOP_MID, 0, 200);
