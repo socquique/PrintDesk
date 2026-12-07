@@ -293,12 +293,14 @@ void ui_menu_set_temp(const char *txt)
     menu_relayout();
 }
 
-void ui_set_battery(int pct, bool charging)
+void ui_set_battery(int pct, bool external)
 {
-    if (pct < 0) menu_batt_txt[0] = 0;
-    else {
+    if (pct < 0) {
+        // Con USB y sin carga en curso no se sabe si hay bateria: solo el rayo.
+        snprintf(menu_batt_txt, sizeof(menu_batt_txt), "%s", external ? LV_SYMBOL_CHARGE : "");
+    } else {
         if (pct > 100) pct = 100;
-        const char *sym = charging ? LV_SYMBOL_CHARGE
+        const char *sym = external ? LV_SYMBOL_CHARGE
                         : pct >= 90 ? LV_SYMBOL_BATTERY_FULL : pct >= 65 ? LV_SYMBOL_BATTERY_3
                         : pct >= 40 ? LV_SYMBOL_BATTERY_2 : pct >= 15 ? LV_SYMBOL_BATTERY_1 : LV_SYMBOL_BATTERY_EMPTY;
         snprintf(menu_batt_txt, sizeof(menu_batt_txt), "%s %d%%", sym, pct);
@@ -308,14 +310,17 @@ void ui_set_battery(int pct, bool charging)
     menu_relayout();
 }
 
-// Suspension: la plataforma apaga la retroiluminacion; aqui un escudo invisible
-// encima de todo se traga los toques para no pulsar nada a ciegas.
+// Suspension: la plataforma apaga la retroiluminacion; aqui un escudo negro
+// encima de todo tapa la imagen y se traga los toques.
 void ui_set_asleep(bool asleep)
 {
     if (asleep && !sleep_shield) {
         sleep_shield = lv_obj_create(lv_layer_top());
         lv_obj_remove_style_all(sleep_shield);
         lv_obj_set_size(sleep_shield, UI_W, UI_H);
+        // Negro opaco: aunque la retroiluminacion deje algo de luz, no se ve nada.
+        lv_obj_set_style_bg_color(sleep_shield, lv_color_black(), 0);
+        lv_obj_set_style_bg_opa(sleep_shield, LV_OPA_COVER, 0);
         lv_obj_add_flag(sleep_shield, LV_OBJ_FLAG_CLICKABLE);
     } else if (!asleep && sleep_shield) {
         lv_obj_delete(sleep_shield);

@@ -26,8 +26,9 @@ void ui_update(const printer_state_t *p, int hour, int minute);
 typedef enum { WXS_NO_CITY = 0, WXS_LOADING, WXS_ERROR, WXS_OK } wx_status_t;
 void ui_set_weather(const weather_t *w, wx_status_t st);   // tambien pone la temperatura en la barra de menus
 
-// Bateria en la barra de menus: pct < 0 la oculta (sin bateria conectada).
-void ui_set_battery(int pct, bool charging);
+// Energia en la barra de menus. external = alimentada por USB (rayo en vez de pila).
+// pct < 0: sin porcentaje (solo el rayo si external; nada si no).
+void ui_set_battery(int pct, bool external);
 
 // Pantalla en suspension (boton PWR): mientras dura, los toques no hacen nada.
 void ui_set_asleep(bool asleep);

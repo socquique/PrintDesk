@@ -6,5 +6,5 @@ idf_component_register(
          "../ui/i18n.c" "../ui/sprites.c" "../ui/icons_data.c"
     INCLUDE_DIRS "." "../ui" "../core"
     WHOLE_ARCHIVE   # lv_mem_psram.c lo llama LVGL, que se enlaza despues
-    REQUIRES nvs_flash esp_timer esp_wifi esp_netif mqtt json esp_http_client mbedtls esp_https_ota app_update
+    REQUIRES nvs_flash esp_timer esp_wifi esp_netif mqtt json esp_http_client mbedtls esp_https_ota app_update esp_driver_ledc
 )

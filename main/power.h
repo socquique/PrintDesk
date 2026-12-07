@@ -15,3 +15,5 @@ bool power_start(void);
 void power_read(power_t *p);
 // Pulsacion corta del boton PWR desde la ultima llamada (y la borra).
 bool power_key_pressed(void);
+// Depuracion: registra en el log los registros del AXP2101 cuando cambian.
+void power_debug(void);

@@ -140,7 +140,7 @@ int main(int argc, char **argv)
     if (lang >= 0) set.lang = (uint8_t)lang;
     ui_init(&set, shots ? NULL : on_settings);
     ui_set_update_handler("sim", sim_update);
-    ui_set_battery(76, false);
+    ui_set_battery(76, false);   // solo bateria
 
     printer_state_t p;
     synth(&p, 0);

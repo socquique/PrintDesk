@@ -17,6 +17,7 @@
 #include "weather_client.h"
 #include "ota_client.h"
 #include "power.h"
+#include "driver/ledc.h"
 #include <time.h>
 
 static const char *TAG = "printdesk";
@@ -34,11 +35,20 @@ static void key_task(void *arg)
     (void)arg;
     for (;;) {
         vTaskDelay(pdMS_TO_TICKS(100));
+        static int n;
+        if (++n % 20 == 0) power_debug();   // cada 2 s, solo si algo cambia
         if (!power_key_pressed()) continue;
         s_asleep = !s_asleep;
         ESP_LOGI(TAG, "pantalla %s", s_asleep ? "en suspension" : "despierta");
         if (bsp_display_lock(500)) { ui_set_asleep(s_asleep); bsp_display_unlock(); }
-        bsp_display_brightness_set(s_asleep ? 0 : (s_cur.brightness ? s_cur.brightness : 75));
+        if (s_asleep) {
+            // La luz va invertida: nivel alto fijo = apagada. El BSP con 0 % deja
+            // 1023/1024 (un pulso por ciclo); aqui el 100 % del ciclo.
+            ledc_set_duty(LEDC_LOW_SPEED_MODE, CONFIG_BSP_DISPLAY_BRIGHTNESS_LEDC_CH, 1024);
+            ledc_update_duty(LEDC_LOW_SPEED_MODE, CONFIG_BSP_DISPLAY_BRIGHTNESS_LEDC_CH);
+        } else {
+            bsp_display_brightness_set(s_cur.brightness ? s_cur.brightness : 75);
+        }
     }
 }
 
@@ -111,8 +121,10 @@ void app_main(void)
         if (pmu && tick % 10 == 0) {
             power_t pw;
             power_read(&pw);
-            batt = pw.battery ? pw.pct : -1;
-            chg = pw.charging;
+            // Con USB el AXP2101 da «bateria conectada» aunque se quite (probado):
+            // solo hay porcentaje fiable sin USB, o con USB mientras carga.
+            chg = pw.usb;
+            batt = !pw.battery ? -1 : !pw.usb || pw.charging ? pw.pct : -1;
             if (tick % 600 == 0) ESP_LOGI(TAG, "bateria: %s %d%% %d mV%s%s", pw.battery ? "si" : "no",
                                           pw.pct, pw.mv, pw.charging ? ", cargando" : "", pw.usb ? ", USB" : "");
         } else {
