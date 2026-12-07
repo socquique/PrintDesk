@@ -20,3 +20,9 @@ Monitor de impresora Bambu Lab con interfaz de escritorio retro para la Waveshar
 2. Pantalla de progreso con datos de prueba en el simulador SDL.
 3. Lo mismo en la placa.
 4. MQTT real, portal de configuración, salvapantallas, segundo tema.
+
+## Estructura de pantallas (Quique, 7-dic-2026)
+Arranque con manzana y barra de carga (~2,5 s) → escritorio con 4 iconos → una ventana por app; la casilla de cierre vuelve al escritorio.
+- **Impresora:** monitor Bambu (hecho en el simulador con datos de prueba).
+- **Pomodoro**, **Tiempo** (meteo de la localización configurada), **Ajustes** (WiFi, impresora, localización, tema, idioma): de momento «Muy pronto».
+- La manzana es una fruta con tallo y hoja, **sin mordisco ni rayas**: no es el logotipo de Apple (marca registrada; con él MakerWorld puede retirar el modelo). Si Quique quiere el logo, solo para su placa, nunca en lo publicado.
