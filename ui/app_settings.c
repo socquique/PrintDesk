@@ -29,6 +29,9 @@ static const field_def_t FIELDS[F_COUNT] = {
 #define WIN_W 448
 #define WIN_H 436
 #define FIELD_W 404
+#ifndef PRINTDESK_PHONE_SETUP
+#define PRINTDESK_PHONE_SETUP 0
+#endif
 
 static lv_obj_t *lay, *tabs[3], *panels[3], *values[F_COUNT];
 static lv_obj_t *theme_btn[2], *lang_btn[2], *saver_btn[3];
@@ -249,10 +252,15 @@ void app_settings_build(void)
     lv_obj_t *p = panel(w, 0);                    // Red
     field(p, 0, F_SSID);
     field(p, 66, F_WIFI_PASS);
-    lv_obj_t *hint = note(p, tr(S_PHONE_HINT));
+    lv_obj_t *hint;
+#if PRINTDESK_PHONE_SETUP   // el portal web del movil aun no existe en el firmware
+    hint = note(p, tr(S_PHONE_HINT));
     lv_obj_set_pos(hint, 0, 146);
     lv_obj_t *b = ui_button(p, tr(S_FROM_PHONE), on_phone, NULL);
     lv_obj_set_pos(b, 0, 196);
+#else
+    (void)on_phone;
+#endif
 
     p = panel(w, 1);                              // Impresora
     field(p, 0, F_IP);

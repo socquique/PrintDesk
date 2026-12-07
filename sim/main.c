@@ -147,7 +147,7 @@ int main(int argc, char **argv)
         for (int k = 0; k < 4; k++) { char nm[32]; ui_printer_page(k); snprintf(nm, sizeof(nm), "3_printer_%d", k); shot(shots, nm); }
         ui_printer_page(0);
         ui_show(SCREEN_WEATHER);
-        for (int k = 0; k < 5; k++) { char nm[32]; ui_weather_page(k); snprintf(nm, sizeof(nm), "4_weather_%d", k); shot(shots, nm); }
+        for (int k = 0; k < 6; k++) { char nm[32]; ui_weather_page(k); snprintf(nm, sizeof(nm), "4_weather_%d", k); shot(shots, nm); }
         ui_weather_page(0);
         ui_show(SCREEN_POMODORO); shot(shots, "4b_pomodoro");
         ui_show(SCREEN_SETTINGS);

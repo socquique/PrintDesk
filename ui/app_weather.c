@@ -1,5 +1,5 @@
 // App Tiempo: cinco paginas que se pasan deslizando.
-//   1 Ahora  2 Proximas horas  3 Siete dias  4 Detalles  5 Avisos
+//   1 Ahora  2 Grafica 24 h  3 Proximas horas  4 Siete dias  5 Detalles  6 Avisos
 // Los datos los trae la plataforma (Open-Meteo) por ui_set_weather(). Los avisos
 // son propios, calculados con la prevision: no son los oficiales de AEMET.
 #include "ui_internal.h"
@@ -13,7 +13,8 @@
 #define WW 448
 #define WH 436
 #define PW (WW - 4)
-#define NPAGES 5
+#define NPAGES 6
+#define HOURS_SHOWN 12
 
 static weather_t g_wx;
 static wx_status_t g_st = WXS_NO_CITY;
@@ -21,7 +22,10 @@ static lv_obj_t *tv, *msg;
 // 1 Ahora
 static lv_obj_t *l_place, *im_now, *l_temp, *l_desc, *l_maxmin, *l_extra, *banner, *l_banner;
 // 2 Horas
-static lv_obj_t *h_hour[WX_HOURS], *h_img[WX_HOURS], *h_temp[WX_HOURS], *h_rain[WX_HOURS];
+static lv_obj_t *h_hour[HOURS_SHOWN], *h_img[HOURS_SHOWN], *h_temp[HOURS_SHOWN], *h_rain[HOURS_SHOWN];
+// Grafica: lluvia en barras (detras) y temperatura en linea (delante)
+static lv_obj_t *ch_rain, *ch_temp, *ch_tmax, *ch_tmin, *ch_x[5];
+static lv_chart_series_t *ser_rain, *ser_temp;
 // 3 Semana
 static lv_obj_t *d_name[WX_DAYS], *d_img[WX_DAYS], *d_temp[WX_DAYS], *d_rain[WX_DAYS];
 // 4 Detalles
@@ -93,8 +97,29 @@ static void refresh(void)
         else snprintf(b, sizeof(b), "! %s", first);
         lv_label_set_text(l_banner, b);
     }
-    // 2 Horas
+    // 2 Grafica
+    int tmin = 99, tmax = -99;
     for (int i = 0; i < WX_HOURS; i++) {
+        if (g_wx.hour[i].temp < tmin) tmin = g_wx.hour[i].temp;
+        if (g_wx.hour[i].temp > tmax) tmax = g_wx.hour[i].temp;
+    }
+    const int lo = tmin - 1, hi = (tmax - tmin < 4 ? tmin + 4 : tmax) + 1;   // al menos 5 grados de alto
+    lv_chart_set_axis_range(ch_temp, LV_CHART_AXIS_PRIMARY_Y, lo, hi);
+    for (int i = 0; i < WX_HOURS; i++) {
+        lv_chart_set_series_value_by_id(ch_temp, ser_temp, (uint32_t)i, g_wx.hour[i].temp);
+        lv_chart_set_series_value_by_id(ch_rain, ser_rain, (uint32_t)i, g_wx.hour[i].rain_prob);
+    }
+    lv_chart_refresh(ch_temp);
+    lv_chart_refresh(ch_rain);
+    snprintf(b, sizeof(b), "%d" DEG, hi);  lv_label_set_text(ch_tmax, b);
+    snprintf(b, sizeof(b), "%d" DEG, lo);  lv_label_set_text(ch_tmin, b);
+    for (int k = 0; k < 5; k++) {
+        const int h = g_wx.hour[k * 6 < WX_HOURS ? k * 6 : WX_HOURS - 1].hour;
+        snprintf(b, sizeof(b), "%02dh", h < 0 ? 0 : (k == 4 ? (h + 1) % 24 : h));
+        lv_label_set_text(ch_x[k], b);
+    }
+    // 3 Horas
+    for (int i = 0; i < HOURS_SHOWN; i++) {
         snprintf(b, sizeof(b), "%02dh", g_wx.hour[i].hour < 0 ? 0 : g_wx.hour[i].hour);
         lv_label_set_text(h_hour[i], b);
         lv_image_set_src(h_img[i], img(small, g_wx.hour[i].kind, 1));
@@ -185,7 +210,7 @@ static void build_hours(lv_obj_t *pg)
 {
     ui_page_title(pg, tr(S_WX_HOURS));
     const int cw = (PW - 20) / 6;
-    for (int i = 0; i < WX_HOURS; i++) {
+    for (int i = 0; i < HOURS_SHOWN; i++) {
         lv_obj_t *c = ui_plain(pg);
         lv_obj_set_size(c, cw, 150);
         lv_obj_set_pos(c, 10 + (i % 6) * cw, 36 + (i / 6) * 160);
@@ -198,6 +223,87 @@ static void build_hours(lv_obj_t *pg)
         h_rain[i] = ui_label(c, "", &lv_font_montserrat_14);
         lv_obj_align(h_rain[i], LV_ALIGN_TOP_MID, 0, 84);
     }
+}
+
+#define CH_X 52
+#define CH_Y 44
+#define CH_W (PW - 104)
+#define CH_H 220
+
+static lv_obj_t *chart(lv_obj_t *pg, lv_chart_type_t type)
+{
+    lv_obj_t *c = lv_chart_create(pg);
+    lv_obj_set_pos(c, CH_X, CH_Y);
+    lv_obj_set_size(c, CH_W, CH_H);
+    lv_chart_set_type(c, type);
+    lv_chart_set_point_count(c, WX_HOURS);
+    lv_obj_set_style_bg_opa(c, LV_OPA_TRANSP, 0);
+    lv_obj_set_style_border_width(c, 0, 0);
+    lv_obj_set_style_radius(c, 0, 0);
+    lv_obj_set_style_pad_all(c, 0, 0);
+    lv_chart_set_div_line_count(c, 0, 0);
+    return c;
+}
+
+static void build_chart(lv_obj_t *pg)
+{
+    ui_page_title(pg, tr(S_WX_CHART));
+    // Marco con lineas de guia (en la de atras)
+    ch_rain = chart(pg, LV_CHART_TYPE_BAR);
+    lv_obj_set_style_border_color(ch_rain, th->ink, 0);
+    lv_obj_set_style_border_width(ch_rain, ui_line(), 0);
+    lv_chart_set_div_line_count(ch_rain, 5, 5);
+    lv_obj_set_style_line_color(ch_rain, th->mono ? th->ink : lv_color_hex(0xB8B8B8), LV_PART_MAIN);
+    lv_obj_set_style_line_opa(ch_rain, th->mono ? LV_OPA_40 : LV_OPA_COVER, LV_PART_MAIN);
+    lv_obj_set_style_line_dash_width(ch_rain, 2, LV_PART_MAIN);
+    lv_obj_set_style_line_dash_gap(ch_rain, 3, LV_PART_MAIN);
+    lv_chart_set_axis_range(ch_rain, LV_CHART_AXIS_PRIMARY_Y, 0, 100);
+    lv_obj_set_style_pad_column(ch_rain, 2, 0);
+    ser_rain = lv_chart_add_series(ch_rain, th->mono ? lv_color_hex(0x888888) : lv_color_hex(0x9CC0F5),
+                                   LV_CHART_AXIS_PRIMARY_Y);
+    // En 1984 las barras van huecas, con borde: un relleno gris no existe en 1 bit
+    if (th->mono) {
+        lv_obj_set_style_bg_opa(ch_rain, LV_OPA_TRANSP, LV_PART_ITEMS);
+        lv_obj_set_style_border_color(ch_rain, th->ink, LV_PART_ITEMS);
+        lv_obj_set_style_border_width(ch_rain, 1, LV_PART_ITEMS);
+    }
+    ch_temp = chart(pg, LV_CHART_TYPE_LINE);
+    ser_temp = lv_chart_add_series(ch_temp, th->mono ? th->ink : lv_color_hex(0xC0392B), LV_CHART_AXIS_PRIMARY_Y);
+    lv_obj_set_style_line_width(ch_temp, 3, LV_PART_ITEMS);
+    lv_obj_set_style_width(ch_temp, 0, LV_PART_INDICATOR);     // sin puntos
+    lv_obj_set_style_height(ch_temp, 0, LV_PART_INDICATOR);
+
+    ch_tmax = ui_label(pg, "", &lv_font_montserrat_14);
+    lv_obj_align_to(ch_tmax, ch_rain, LV_ALIGN_OUT_LEFT_TOP, -6, 0);
+    ch_tmin = ui_label(pg, "", &lv_font_montserrat_14);
+    lv_obj_align_to(ch_tmin, ch_rain, LV_ALIGN_OUT_LEFT_BOTTOM, -6, 0);
+    lv_obj_t *r100 = ui_label(pg, "100%", &lv_font_montserrat_14);
+    lv_obj_align_to(r100, ch_rain, LV_ALIGN_OUT_RIGHT_TOP, 4, 0);
+    for (int k = 0; k < 5; k++) {
+        ch_x[k] = ui_label(pg, "", NULL);
+        lv_obj_set_pos(ch_x[k], CH_X + k * CH_W / 4 - 22, CH_Y + CH_H + 6);
+    }
+    // Leyenda
+    lv_obj_t *lg = ui_plain(pg);
+    lv_obj_set_size(lg, PW - 40, 24);
+    lv_obj_set_pos(lg, 20, CH_Y + CH_H + 36);
+    lv_obj_set_flex_flow(lg, LV_FLEX_FLOW_ROW);
+    lv_obj_set_flex_align(lg, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+    lv_obj_set_style_pad_column(lg, 8, 0);
+    lv_obj_t *k1 = ui_plain(lg);
+    lv_obj_set_size(k1, 22, 3);
+    lv_obj_set_style_bg_color(k1, th->mono ? th->ink : lv_color_hex(0xC0392B), 0);
+    lv_obj_set_style_bg_opa(k1, LV_OPA_COVER, 0);
+    ui_label(lg, tr(S_WX_LEG_TEMP), NULL);
+    lv_obj_t *gap = ui_plain(lg);
+    lv_obj_set_size(gap, 10, 1);
+    lv_obj_t *k2 = ui_plain(lg);
+    lv_obj_set_size(k2, 12, 16);
+    lv_obj_set_style_bg_color(k2, lv_color_hex(0x9CC0F5), 0);
+    lv_obj_set_style_bg_opa(k2, th->mono ? LV_OPA_TRANSP : LV_OPA_COVER, 0);
+    lv_obj_set_style_border_color(k2, th->ink, 0);
+    lv_obj_set_style_border_width(k2, th->mono ? 1 : 0, 0);
+    ui_label(lg, tr(S_WX_LEG_RAIN), NULL);
 }
 
 static void build_week(lv_obj_t *pg)
@@ -269,10 +375,11 @@ void app_weather_build(void)
     tv = ui_pager(w, WW, WH, NPAGES, pages);
     if (th->mono) yellow_pat = ui_pattern(2, 2, 0, th->ink, th->paper);
     build_now(pages[0]);
-    build_hours(pages[1]);
-    build_week(pages[2]);
-    build_details(pages[3]);
-    build_alerts(pages[4]);
+    build_chart(pages[1]);
+    build_hours(pages[2]);
+    build_week(pages[3]);
+    build_details(pages[4]);
+    build_alerts(pages[5]);
     refresh();
 }
 

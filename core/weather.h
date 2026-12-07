@@ -7,7 +7,7 @@
 typedef enum { WX_CLEAR = 0, WX_PARTLY, WX_CLOUDY, WX_FOG, WX_RAIN, WX_SNOW, WX_STORM } wx_kind_t;
 
 #define WX_DAYS 7
-#define WX_HOURS 12
+#define WX_HOURS 24          // la pagina de horas ensena 12; la grafica, las 24
 #define WX_MAX_ALERTS 6
 
 // Avisos propios calculados con la prevision (NO son los oficiales de AEMET).

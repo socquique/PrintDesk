@@ -22,7 +22,7 @@ static const char *T[LANG_COUNT][S_COUNT] = {
         "Next hours", "7 days", "Details", "Alerts", "Feels like", "Gusts", "Pressure", "UV index",
         "Sunrise", "Sunset", "Rain today", "No alerts", "From the forecast\n(not official)", "Max / min",
         "Storms", "Heavy rain", "Strong gusts", "Heat", "Frost", "Snow", "Very high UV",
-        "today", "tomorrow", "alerts",
+        "today", "tomorrow", "alerts", "Next 24 hours", "Temperature", "Rain %",
         "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"},
     [LANG_ES] = {"PrintDesk", "Archivo", "Ver", "Especial",
         "Bienvenido", "Welcome - Benvingut", "Buscando impresora...",
@@ -43,7 +43,7 @@ static const char *T[LANG_COUNT][S_COUNT] = {
         "Proximas horas", "7 dias", "Detalles", "Avisos", "Sensacion", "Rachas", "Presion", "Indice UV",
         "Amanecer", "Atardecer", "Lluvia hoy", "Sin avisos", "Segun la prevision\n(no son oficiales)", "Max / min",
         "Tormentas", "Lluvia fuerte", "Rachas fuertes", "Calor", "Heladas", "Nieve", "UV muy alto",
-        "hoy", "manana", "avisos",
+        "hoy", "manana", "avisos", "Proximas 24 horas", "Temperatura", "Lluvia %",
         "Lun", "Mar", "Mie", "Jue", "Vie", "Sab", "Dom"},
 };
 static lang_t g_lang = LANG_EN;
