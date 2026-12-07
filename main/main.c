@@ -1,6 +1,6 @@
-// PrintDesk en la Waveshare ESP32-S3-Touch-LCD-4B.
-// Hito actual: la misma interfaz que el simulador, con datos de prueba de la
-// impresora. Siguiente: WiFi, hora por SNTP y MQTT local de Bambu.
+// PrintDesk en la Waveshare ESP32-S3-Touch-LCD-4B: la misma interfaz que el
+// simulador, con WiFi, hora por SNTP y el estado real de la impresora Bambu por
+// MQTT local.
 #include <stdio.h>
 #include <string.h>
 #include "freertos/FreeRTOS.h"
@@ -12,27 +12,22 @@
 #include "bsp/esp-bsp.h"
 #include "ui.h"
 #include "settings.h"
+#include "net.h"
+#include "bambu_client.h"
+#include <time.h>
 
 static const char *TAG = "printdesk";
+
+// Ajustes vigentes para la tarea principal (la UI los cambia desde la tarea de LVGL;
+// bambu_tick los lee una vez por segundo y reconecta si cambian).
+static settings_t s_cur;
 
 static void on_settings(const settings_t *s)
 {
     // Se llama desde la tarea de LVGL (evento de la UI): NVS escribe en ~ms.
     settings_save(s);
-}
-
-// Trabajo de impresion de prueba que avanza con el tiempo (igual que el simulador).
-static void synth(printer_state_t *p, long t)
-{
-    memset(p, 0, sizeof(*p));
-    p->state = PRN_RUNNING;
-    strcpy(p->name, "Benchy_0.2mm.3mf");
-    strcpy(p->model, "X1C");
-    p->percent = 42 + (int)((t / 20) % 58);
-    p->total_layers = 214;
-    p->layer = p->total_layers * p->percent / 100;
-    p->remaining_min = (100 - p->percent) * 172 / 100;
-    p->nozzle = 220; p->nozzle_target = 220; p->bed = 60; p->bed_target = 60;
+    s_cur = *s;
+    net_apply(s);
 }
 
 void app_main(void)
@@ -46,6 +41,7 @@ void app_main(void)
 
     settings_t set;
     settings_load(&set);
+    s_cur = set;
 
     lv_display_t *disp = bsp_display_start();
     if (!disp) { ESP_LOGE(TAG, "no arranca la pantalla"); return; }
@@ -58,12 +54,22 @@ void app_main(void)
              (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL),
              (unsigned)heap_caps_get_free_size(MALLOC_CAP_SPIRAM));
 
+    // La red despues de la pantalla y sus buffers (TLS necesita RAM interna).
+    net_start(&set);
+
     printer_state_t p;
     for (;;) {
-        const long t = (long)(esp_timer_get_time() / 1000000);
-        synth(&p, t);
+        bambu_tick(&s_cur);
+        bambu_get_state(&p);
+        int hh = -1, mm = -1;
+        if (net_time_ok()) {
+            time_t now = time(NULL);
+            struct tm tm;
+            localtime_r(&now, &tm);
+            hh = tm.tm_hour; mm = tm.tm_min;
+        }
         if (bsp_display_lock(100)) {
-            ui_update(&p, 10 + (int)(t / 3600) % 14, (42 + (int)(t / 60)) % 60);
+            ui_update(&p, hh, mm);
             bsp_display_unlock();
         }
         vTaskDelay(pdMS_TO_TICKS(1000));

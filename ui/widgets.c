@@ -133,9 +133,13 @@ lv_obj_t *ui_window(lv_obj_t *parent, int x, int y, int w, int h, const char *ti
         lv_obj_set_style_bg_opa(cb, LV_OPA_COVER, 0);
         lv_obj_set_style_border_color(cb, th->win_border, 0);
         lv_obj_set_style_border_width(cb, ui_line(), 0);
-        lv_obj_add_flag(cb, LV_OBJ_FLAG_CLICKABLE);
-        lv_obj_set_ext_click_area(cb, 10);    // dedo, no raton
-        lv_obj_add_event_cb(cb, on_close, LV_EVENT_CLICKED, NULL);
+        // Zona tactil para cerrar: la casilla se ve pequena (como en el Mac),
+        // pero se pulsa toda la esquina izquierda de la barra (dedo, no raton).
+        lv_obj_t *hit = ui_plain(win);
+        lv_obj_set_pos(hit, 0, 0);
+        lv_obj_set_size(hit, 64, 30);
+        lv_obj_add_flag(hit, LV_OBJ_FLAG_CLICKABLE);
+        lv_obj_add_event_cb(hit, on_close, LV_EVENT_CLICKED, NULL);
         lv_obj_t *tl = ui_label(tb, title, NULL);
         lv_obj_set_style_bg_color(tl, th->title_bg, 0);
         lv_obj_set_style_bg_opa(tl, LV_OPA_COVER, 0);

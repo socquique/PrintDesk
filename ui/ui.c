@@ -252,6 +252,10 @@ void ui_boot_set_progress(int pct)
 void ui_show(ui_screen_t s)
 {
     if (s != SCREEN_BOOT && boot_timer) { lv_timer_delete(boot_timer); boot_timer = NULL; }
+    if (s != SCREEN_SETTINGS) {       // al salir de Ajustes se cierran teclado y QR
+        ui_settings_edit(-1);
+        ui_settings_phone(false);
+    }
     for (int i = 0; i < SCREEN_COUNT; i++) {
         if (i == (int)s) lv_obj_remove_flag(layers[i], LV_OBJ_FLAG_HIDDEN);
         else lv_obj_add_flag(layers[i], LV_OBJ_FLAG_HIDDEN);
@@ -265,14 +269,14 @@ void ui_update(const printer_state_t *p, int hour, int minute)
 {
     g_last = *p; g_hour = hour; g_min = minute; g_have_state = true;
     char b[96];
-    snprintf(b, sizeof(b), "%02d:%02d", hour, minute);
-    lv_label_set_text(menu_time, b);
+    if (hour < 0) lv_label_set_text(menu_time, "--:--");
+    else { snprintf(b, sizeof(b), "%02d:%02d", hour, minute); lv_label_set_text(menu_time, b); }
 
     const str_id_t st = p->state == PRN_PAUSED ? S_PAUSED : p->state == PRN_FINISHED ? S_FINISHED
                       : p->state == PRN_FAILED ? S_FAILED : p->state == PRN_IDLE ? S_IDLE
                       : p->state == PRN_OFFLINE ? S_OFFLINE : S_PRINTING;
     lv_label_set_text(l_title, tr(st));
-    lv_label_set_text(l_name, p->name);
+    lv_label_set_text(l_name, p->name[0] ? p->name : "-");
     snprintf(b, sizeof(b), "Bambu Lab %s", p->model);
     lv_label_set_text(l_model, b);
     snprintf(b, sizeof(b), "%d%%", p->percent);
@@ -287,7 +291,11 @@ void ui_update(const printer_state_t *p, int hour, int minute)
     lv_label_set_text(l_nozzle, b);
     snprintf(b, sizeof(b), "%d / %d C", p->bed, p->bed_target);
     lv_label_set_text(l_bed, b);
-    const int end = (hour * 60 + minute + p->remaining_min) % (24 * 60);
-    snprintf(b, sizeof(b), "%s %02d:%02d", tr(S_ENDS_AT), end / 60, end % 60);
-    lv_label_set_text(l_ends, b);
+    if (hour >= 0 && (p->state == PRN_RUNNING || p->state == PRN_PAUSED)) {
+        const int end = (hour * 60 + minute + p->remaining_min) % (24 * 60);
+        snprintf(b, sizeof(b), "%s %02d:%02d", tr(S_ENDS_AT), end / 60, end % 60);
+        lv_label_set_text(l_ends, b);
+    } else {
+        lv_label_set_text(l_ends, tr(st));
+    }
 }
