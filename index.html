@@ -82,7 +82,7 @@
 </div>
 <script>
   function setLang(l){document.documentElement.lang=l;try{localStorage.setItem('lang',l)}catch(e){}}
-  setLang((localStorage.getItem('lang'))||(navigator.language||'en').slice(0,2)==='es'?'es':'en');
+  setLang(localStorage.getItem('lang')||((navigator.language||'en').slice(0,2)==='es'?'es':'en'));
   fetch('firmware/manifest.json').then(r=>r.json()).then(m=>document.querySelectorAll('.ver').forEach(e=>e.textContent=m.version));
 </script>
 </body>
