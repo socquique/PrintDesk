@@ -41,3 +41,10 @@
 
 ## Versión publicada: 0.2.0 (7-dic-2026)
 Avisos AEMET, brillo y «Pasar páginas solo» en Ajustes, salvapantallas retirado (Quique). Pila de LVGL a 16 KB (con 7 KB se desbordaba al rehacer la interfaz). NVS acepta el blob corto de 0.1.0: campos nuevos de `settings_t` siempre al final.
+
+## Siguiente (pedido por Quique, 7-dic-2026): red y actualizaciones
+Hacer con Opus, en este orden:
+1. **Panel web en la placa** (`http://printdesk.local` + IP): ajustes (WiFi, impresora, ciudad, tema, idioma, brillo, avance) y **subida de `.bin` por la red** (OTA manual). Protegido con un PIN que se muestra en la pantalla. Reutilizar lo de `~/proyectos/Monitor SEN66` (servidor web, mDNS, OTA).
+2. **Configuración inicial desde el móvil**: punto de acceso `PrintDesk-Setup` + portal cautivo en 192.168.4.1 con el mismo panel; volver a mostrar el botón «Desde el móvil» (`PRINTDESK_PHONE_SETUP` en `ui/app_settings.c`, el QR ya está hecho).
+3. **«Buscar actualización»** en Ajustes + comprobación diaria: leer `firmware/manifest.json` de GitHub Pages, descargar por HTTPS la **imagen solo de app** (publicarla junto a la fusionada del instalador; no confundirlas), barra de progreso retro, y rollback automático (`CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE`, marcar válida tras arrancar y conectar). La tabla de particiones ya tiene ota_0/ota_1.
+Probar con una 0.2.1 de prueba. Publicar solo con el OK de Quique.
