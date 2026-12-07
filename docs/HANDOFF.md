@@ -28,3 +28,13 @@
 8. Publicar: instalador web (ESP Web Tools), ficha de MakerWorld. Siempre con permiso de Quique.
 
 **Secretos:** la clave WiFi y el código de acceso viven solo en la NVS de la placa. Nunca en el repo, el chat ni el log.
+
+## Publicado (7-dic-2026)
+- Repo público https://github.com/socquique/PrintDesk (PolyForm NC). Instalador web https://socquique.github.io/PrintDesk/ desde la rama `gh-pages` (worktree en `~/proyectos/PrintDesk-pages`; binario fusionado `idf.py merge-bin -o <ruta absoluta>`; subir `PROJECT_VER` en `CMakeLists.txt` y el `manifest.json` en cada versión). v0.1.0 comprobada byte a byte.
+- MakerWorld: las dos fichas (3760574 Mac, 3760562 G3) llevan el bloque «Firmware: PrintDesk» y la etiqueta «bambu lab monitor»; el G3, 5 fotos con PrintDesk. Faltan fotos del Mac con el firmware.
+- Afiliados: solo en el README, con enlaces de BÚSQUEDA con tag (no se pudieron verificar ASIN: Amazon bloqueado en los navegadores). Cambiar por ASIN exactos cuando Quique pase los enlaces de sus pedidos.
+
+## Avisos oficiales (investigado 7-dic-2026)
+- **España: AEMET RSS por provincia o zona, sin clave, ~3 KB.** Base `https://www.aemet.es/documentos_d/eltiempo/prediccion/avisos/rss/`: provincia `CAP_AFAP{CCAA}{prov}_RSS.xml` (Alicante = `CAP_AFAP7703`), zona `CAP_AFAZ{CCAA}{prov}{zona}_RSS.xml` (Litoral sur de Alicante = `CAP_AFAZ770303`). Nivel y fenómeno van en el texto de title/description; cada item enlaza a un CAP 1.2. Reutilización libre con «Fuente: AEMET» (nota legal).
+- MeteoAlarm: feed por país de megas (Alemania 7,6 MB): inviable sin servidor. Bright Sky (`api.brightsky.dev/alerts?lat=&lon=`) solo Alemania. NWS de EE. UU. sin verificar.
+- Plan propuesto: si la ciudad está en España, avisos oficiales de AEMET de su provincia (código a partir del geocoding); en el resto, los propios, marcados como no oficiales.
