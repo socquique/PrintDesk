@@ -6,3 +6,4 @@ managed_components/
 sdkconfig
 sdkconfig.old
 .DS_Store
+sim/printdesk_settings.txt

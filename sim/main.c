@@ -1,5 +1,5 @@
 // Simulador de escritorio: ventana SDL 480x480 con la UI real y datos de prueba.
-//   printdesk_sim [--theme 84|platinum] [--screen boot|desktop|printer|weather] [--lang en|es]
+//   printdesk_sim [--theme 84|platinum] [--screen boot|desktop|printer|weather|settings] [--lang en|es]
 //                 [--warp N] [--shots dir]   (vuelca BMP de cada pantalla y sale)
 #include <stdio.h>
 #include <stdlib.h>
@@ -8,6 +8,7 @@
 #include <SDL2/SDL.h>
 #include "ui.h"
 #include "i18n.h"
+#include "settings.h"
 
 static void save_bmp(const char *path, const lv_draw_buf_t *buf)
 {
@@ -51,28 +52,45 @@ static void synth(printer_state_t *p, long t)
     p->nozzle = 220; p->nozzle_target = 220; p->bed = 60; p->bed_target = 60;
 }
 
+static void on_settings(const settings_t *s)
+{
+    settings_save(s);
+    printf("ajustes guardados (tema %d, idioma %d, ciudad '%s')\n", s->theme, s->lang, s->city);
+}
+
 int main(int argc, char **argv)
 {
-    theme_id_t theme = THEME_1984; ui_screen_t screen = SCREEN_BOOT;
+    int theme = -1, lang = -1; ui_screen_t screen = SCREEN_BOOT;
     const char *shots = NULL; int warp = 1;
     for (int i = 1; i < argc; i++) {
         if (!strcmp(argv[i], "--theme") && i + 1 < argc) theme = !strcmp(argv[++i], "platinum") ? THEME_PLATINUM : THEME_1984;
         else if (!strcmp(argv[i], "--screen") && i + 1 < argc) {
             const char *v = argv[++i];
             screen = !strcmp(v, "desktop") ? SCREEN_DESKTOP : !strcmp(v, "printer") ? SCREEN_PRINTER
-                   : !strcmp(v, "weather") ? SCREEN_WEATHER : SCREEN_BOOT;
+                   : !strcmp(v, "weather") ? SCREEN_WEATHER : !strcmp(v, "settings") ? SCREEN_SETTINGS : SCREEN_BOOT;
         }
-        else if (!strcmp(argv[i], "--lang") && i + 1 < argc) i18n_set_lang(i18n_lang_from_code(argv[++i]));
+        else if (!strcmp(argv[i], "--lang") && i + 1 < argc) lang = i18n_lang_from_code(argv[++i]);
         else if (!strcmp(argv[i], "--warp") && i + 1 < argc) warp = atoi(argv[++i]);
         else if (!strcmp(argv[i], "--shots") && i + 1 < argc) shots = argv[++i];
-        else { fprintf(stderr, "uso: %s [--theme 84|platinum] [--screen boot|desktop|printer|weather] [--lang en|es] [--warp N] [--shots dir]\n", argv[0]); return 1; }
+        else { fprintf(stderr, "uso: %s [--theme 84|platinum] [--screen boot|desktop|printer|weather|settings] [--lang en|es] [--warp N] [--shots dir]\n", argv[0]); return 1; }
     }
     lv_init();
     lv_tick_set_cb(SDL_GetTicks);
     lv_display_t *d = lv_sdl_window_create(480, 480);
     lv_sdl_window_set_title(d, "PrintDesk - sim");
     lv_sdl_mouse_create();
-    ui_init(theme);
+    settings_t set;
+    if (shots) {                       // capturas: datos de ejemplo, sin tocar el fichero
+        settings_defaults(&set);
+        strcpy(set.ssid, "MiCasa_5G"); strcpy(set.wifi_pass, "x");
+        strcpy(set.printer_ip, "192.168.1.57"); strcpy(set.serial, "00M00A123456789");
+        strcpy(set.access_code, "x"); strcpy(set.city, "Valencia");
+    } else {
+        settings_load(&set);
+    }
+    if (theme >= 0) set.theme = (uint8_t)theme;
+    if (lang >= 0) set.lang = (uint8_t)lang;
+    ui_init(&set, shots ? NULL : on_settings);
 
     printer_state_t p;
     synth(&p, 0);
@@ -83,6 +101,20 @@ int main(int argc, char **argv)
         ui_show(SCREEN_DESKTOP);  shot(shots, "2_desktop");
         ui_show(SCREEN_PRINTER);  shot(shots, "3_printer");
         ui_show(SCREEN_WEATHER);  shot(shots, "4_weather");
+        ui_show(SCREEN_SETTINGS);
+        ui_settings_tab(0);       shot(shots, "5_ajustes_red");
+        ui_settings_tab(1);       shot(shots, "6_ajustes_impresora");
+        ui_settings_tab(2);       shot(shots, "7_ajustes_pantalla");
+        ui_settings_tab(0);
+        ui_settings_edit(0);      shot(shots, "8_teclado");
+        ui_settings_edit(-1);     // cierra el editor
+        ui_settings_phone(true);  shot(shots, "9_movil");
+        // Cambio de tema en vivo: debe reconstruir y volver a Ajustes > Pantalla.
+        settings_t s2 = *ui_settings();
+        s2.theme = s2.theme ? 0 : 1;
+        ui_settings_apply(&s2);
+        for (int k = 0; k < 5; k++) lv_timer_handler();
+        shot(shots, "10_tema_cambiado");
         return 0;
     }
     if (screen != SCREEN_BOOT) ui_show(screen);

@@ -26,3 +26,10 @@ Arranque con manzana y barra de carga (~2,5 s) → escritorio con 4 iconos → u
 - **Impresora:** monitor Bambu (hecho en el simulador con datos de prueba).
 - **Pomodoro**, **Tiempo** (meteo de la localización configurada), **Ajustes** (WiFi, impresora, localización, tema, idioma): de momento «Muy pronto».
 - La manzana es una fruta con tallo y hoja, **sin mordisco ni rayas**: no es el logotipo de Apple (marca registrada; con él MakerWorld puede retirar el modelo). Si Quique quiere el logo, solo para su placa, nunca en lo publicado.
+
+## Ajustes (hecho en el simulador, 7-dic-2026)
+- Tres pestañas: **Red** (SSID, contraseña, «Desde el móvil»), **Impresora** (IP, nº de serie, código de acceso) y **Pantalla** (tema, idioma, ciudad del tiempo, salvapantallas 1/5/15 min).
+- Los campos de texto se editan con un teclado en pantalla (`lv_keyboard`, teclas con Montserrat porque `unscii` no trae los símbolos). Contraseña y código salen como `********`.
+- «Desde el móvil» enseña un QR que une el móvil a la red abierta `PrintDesk-Setup`, más «abre 192.168.4.1». **Pendiente en el firmware:** levantar ese punto de acceso y el portal web mientras la ventana está abierta.
+- Tema e idioma se aplican al momento: la interfaz se rehace (`lv_async_call`, se libera la memoria de imágenes con `ui_free_kept`) y vuelve a Ajustes › Pantalla.
+- `core/settings.h`: struct de ajustes. El simulador los guarda en `sim/printdesk_settings.txt` (fuera de git); el firmware lo hará en NVS. Secretos nunca en el repo ni en el log.

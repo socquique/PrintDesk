@@ -2,6 +2,7 @@
 #include "lvgl.h"
 #include "theme.h"
 #include "../core/printer.h"
+#include "../core/settings.h"
 
 // Arranque (manzana + barra) -> escritorio con 4 iconos -> una ventana por app.
 typedef enum {
@@ -10,7 +11,18 @@ typedef enum {
     SCREEN_COUNT
 } ui_screen_t;
 
-void ui_init(theme_id_t theme);          // empieza en el arranque y pasa solo al escritorio
+// La plataforma recibe aqui los ajustes cada vez que el usuario cambia algo
+// (guardarlos; si cambian WiFi o impresora, reconectar).
+typedef void (*ui_settings_cb_t)(const settings_t *s);
+
+void ui_init(const settings_t *s, ui_settings_cb_t on_change);  // empieza en el arranque
 void ui_show(ui_screen_t s);
 void ui_boot_set_progress(int pct);      // para capturas: congela la barra de carga
 void ui_update(const printer_state_t *p, int hour, int minute);
+
+// Ajustes (tambien para capturas y pruebas sin pantalla tactil)
+const settings_t *ui_settings(void);
+void ui_settings_apply(const settings_t *s);   // cambia tema/idioma: reconstruye la interfaz
+void ui_settings_tab(int tab);                 // 0 red, 1 impresora, 2 pantalla
+void ui_settings_edit(int field);              // abre el teclado para un campo (ver app_settings.c)
+void ui_settings_phone(bool show);             // ventana con el QR para configurar desde el movil
