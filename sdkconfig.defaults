@@ -17,7 +17,11 @@ CONFIG_SPIRAM_XIP_FROM_PSRAM=y
 CONFIG_ESP32S3_DATA_CACHE_64KB=y
 CONFIG_ESP32S3_DATA_CACHE_LINE_64B=y
 
-# Dos huecos de app para OTA
+# Dos huecos de app para OTA. Rollback: la version nueva arranca «a prueba» y
+# main/ota_client.c la confirma al conectar a la WiFi; si no, vuelve a la anterior.
+# (El gestor de arranque no se actualiza por OTA: lo trae la placa grabada por USB
+# o con el instalador web desde la 0.3.0.)
+CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=y
 CONFIG_PARTITION_TABLE_CUSTOM=y
 CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions.csv"
 

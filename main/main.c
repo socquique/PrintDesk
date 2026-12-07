@@ -15,6 +15,8 @@
 #include "net.h"
 #include "bambu_client.h"
 #include "weather_client.h"
+#include "ota_client.h"
+#include "power.h"
 #include <time.h>
 
 static const char *TAG = "printdesk";
@@ -53,6 +55,7 @@ void app_main(void)
     if (!disp) { ESP_LOGE(TAG, "no arranca la pantalla"); return; }
     bsp_display_brightness_set(set.brightness ? set.brightness : 75);
 
+    const bool pmu = power_start();   // el I2C ya lo ha abierto la pantalla
     bsp_display_lock(0);
     ui_init(&set, on_settings);
     bsp_display_unlock();
@@ -62,9 +65,12 @@ void app_main(void)
 
     // La red despues de la pantalla y sus buffers (TLS necesita RAM interna).
     net_start(&set);
+    ota_client_start(&s_cur);
 
     printer_state_t p;
-    for (;;) {
+    int batt_shown = -2;
+    bool chg_shown = false;
+    for (int tick = 0;; tick++) {
         bambu_tick(&s_cur);
         bambu_get_state(&p);
         weather_client_tick(&s_cur);
@@ -75,7 +81,21 @@ void app_main(void)
             localtime_r(&now, &tm);
             hh = tm.tm_hour; mm = tm.tm_min;
         }
+        // Bateria cada 10 s (y al arrancar)
+        int batt = -1;
+        bool chg = false;
+        if (pmu && tick % 10 == 0) {
+            power_t pw;
+            power_read(&pw);
+            batt = pw.battery ? pw.pct : -1;
+            chg = pw.charging;
+            if (tick % 600 == 0) ESP_LOGI(TAG, "bateria: %s %d%% %d mV%s%s", pw.battery ? "si" : "no",
+                                          pw.pct, pw.mv, pw.charging ? ", cargando" : "", pw.usb ? ", USB" : "");
+        } else {
+            batt = batt_shown; chg = chg_shown;
+        }
         if (bsp_display_lock(100)) {
+            if (batt != batt_shown || chg != chg_shown) { ui_set_battery(batt, chg); batt_shown = batt; chg_shown = chg; }
             ui_update(&p, hh, mm);
             bsp_display_unlock();
         }

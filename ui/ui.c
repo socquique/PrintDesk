@@ -4,8 +4,9 @@
 #include <stdio.h>
 #include <string.h>
 
-static lv_obj_t *scr, *menu, *menu_time, *menu_temp;
-static char menu_temp_txt[16];
+static lv_obj_t *scr, *menu, *menu_time, *menu_temp, *settings_name;
+static char menu_temp_txt[16], menu_batt_txt[24];
+static lv_obj_t *menu_batt;
 static lv_obj_t *layers[SCREEN_COUNT];
 static lv_obj_t *boot_fill;
 static lv_timer_t *boot_timer;
@@ -57,6 +58,15 @@ lv_obj_t *ui_progress_bar(lv_obj_t *parent, int x, int y, int w, int h)
 }
 
 // ---------------------------------------------------------------- pantallas
+// Hora a la derecha; a su izquierda la temperatura y luego la bateria.
+static void menu_relayout(void)
+{
+    if (!menu_time) return;
+    lv_obj_align_to(menu_temp, menu_time, LV_ALIGN_OUT_LEFT_MID, -8, 0);
+    lv_obj_t *ref = menu_temp_txt[0] ? menu_temp : menu_time;
+    lv_obj_align_to(menu_batt, ref, LV_ALIGN_OUT_LEFT_MID, -8, 0);
+}
+
 static void build_menu(void)
 {
     lv_obj_t *m = menu = ui_plain(scr);
@@ -75,7 +85,9 @@ static void build_menu(void)
     lv_obj_align(menu_time, LV_ALIGN_RIGHT_MID, -10, -1);
     // Temperatura con Montserrat: unscii no tiene el simbolo de grado.
     menu_temp = ui_label(m, menu_temp_txt, &lv_font_montserrat_16);
-    lv_obj_align_to(menu_temp, menu_time, LV_ALIGN_OUT_LEFT_MID, -12, 0);
+    // Bateria: simbolo de pila de Montserrat y porcentaje; oculta sin bateria.
+    menu_batt = ui_label(m, menu_batt_txt, &lv_font_montserrat_14);
+    menu_relayout();
 }
 
 lv_obj_t *ui_layer(ui_screen_t id)
@@ -117,11 +129,11 @@ static void on_icon(lv_event_t *e)
 
 // Icono del escritorio: dibujo + nombre en una etiqueta con fondo (como en el
 // Finder). Toda la caja es pulsable.
-static void desk_icon(lv_obj_t *parent, int cx, int cy, icon_id_t icon, str_id_t name, ui_screen_t target)
+static lv_obj_t *desk_icon(lv_obj_t *parent, int cx, int cy, icon_id_t icon, str_id_t name, ui_screen_t target)
 {
     lv_obj_t *box = ui_plain(parent);
-    lv_obj_set_size(box, 170, 110);
-    lv_obj_set_pos(box, cx - 85, cy - 55);
+    lv_obj_set_size(box, 210, 110);   // cabe «Settings (1)»
+    lv_obj_set_pos(box, cx - 105, cy - 55);
     lv_obj_add_flag(box, LV_OBJ_FLAG_CLICKABLE);
     lv_obj_add_event_cb(box, on_icon, LV_EVENT_CLICKED, (void *)(intptr_t)target);
     lv_obj_t *im = lv_image_create(box);
@@ -133,6 +145,15 @@ static void desk_icon(lv_obj_t *parent, int cx, int cy, icon_id_t icon, str_id_t
     if (!th->mono) lv_obj_set_style_text_color(t, lv_color_white(), 0);
     lv_obj_set_style_pad_hor(t, 4, 0);
     lv_obj_align(t, LV_ALIGN_TOP_MID, 0, 72);
+    return t;
+}
+
+// «Ajustes (1)» en el escritorio mientras haya una version nueva por instalar.
+void ui_desktop_refresh_badge(void)
+{
+    if (!settings_name) return;
+    if (app_settings_update_ready()) lv_label_set_text_fmt(settings_name, "%s (1)", tr(S_APP_SETTINGS));
+    else lv_label_set_text(settings_name, tr(S_APP_SETTINGS));
 }
 
 static void build_desktop(void)
@@ -141,7 +162,8 @@ static void build_desktop(void)
     desk_icon(l, 130, 145, ICON_PRINTER, S_APP_PRINTER, SCREEN_PRINTER);
     desk_icon(l, 350, 145, ICON_POMODORO, S_APP_POMODORO, SCREEN_POMODORO);
     desk_icon(l, 130, 330, ICON_WEATHER, S_APP_WEATHER, SCREEN_WEATHER);
-    desk_icon(l, 350, 330, ICON_SETTINGS, S_APP_SETTINGS, SCREEN_SETTINGS);
+    settings_name = desk_icon(l, 350, 330, ICON_SETTINGS, S_APP_SETTINGS, SCREEN_SETTINGS);
+    ui_desktop_refresh_badge();
 }
 
 // Crea toda la interfaz con el tema y el idioma de g_set.
@@ -189,6 +211,7 @@ static void rebuild_async(void *p)
 {
     (void)p;
     lv_obj_clean(lv_screen_active());
+    settings_name = menu_time = menu_temp = menu_batt = NULL;
     ui_free_kept();
     bar_pattern = NULL;
     app_settings_reset();
@@ -250,5 +273,20 @@ void ui_menu_set_temp(const char *txt)
     snprintf(menu_temp_txt, sizeof(menu_temp_txt), "%s", txt);
     if (!menu_temp) return;
     lv_label_set_text(menu_temp, menu_temp_txt);
-    lv_obj_align_to(menu_temp, menu_time, LV_ALIGN_OUT_LEFT_MID, -12, 0);
+    menu_relayout();
+}
+
+void ui_set_battery(int pct, bool charging)
+{
+    if (pct < 0) menu_batt_txt[0] = 0;
+    else {
+        if (pct > 100) pct = 100;
+        const char *sym = charging ? LV_SYMBOL_CHARGE
+                        : pct >= 90 ? LV_SYMBOL_BATTERY_FULL : pct >= 65 ? LV_SYMBOL_BATTERY_3
+                        : pct >= 40 ? LV_SYMBOL_BATTERY_2 : pct >= 15 ? LV_SYMBOL_BATTERY_1 : LV_SYMBOL_BATTERY_EMPTY;
+        snprintf(menu_batt_txt, sizeof(menu_batt_txt), "%s%d%%", sym, pct);
+    }
+    if (!menu_batt) return;
+    lv_label_set_text(menu_batt, menu_batt_txt);
+    menu_relayout();
 }

@@ -82,6 +82,23 @@ static void synth(printer_state_t *p, long t)
     p->chamber_light = true;
 }
 
+// Actualizacion de mentira: «Buscar» encuentra una 9.9.9 y «Instalar» simula la descarga.
+static void sim_dl_tick(lv_timer_t *t)
+{
+    static int pct;
+    pct += 5;
+    if (pct <= 100) { ui_set_update_status(UPD_DOWNLOADING, NULL, pct); return; }
+    ui_set_update_status(UPD_RESTARTING, NULL, 100);
+    pct = 0;
+    lv_timer_delete(t);
+}
+
+static void sim_update(upd_action_t a)
+{
+    if (a == UPD_ACT_CHECK) ui_set_update_status(UPD_AVAILABLE, "9.9.9", 0);
+    else lv_timer_create(sim_dl_tick, 150, NULL);
+}
+
 static void on_settings(const settings_t *s)
 {
     settings_save(s);
@@ -122,6 +139,8 @@ int main(int argc, char **argv)
     if (theme >= 0) set.theme = (uint8_t)theme;
     if (lang >= 0) set.lang = (uint8_t)lang;
     ui_init(&set, shots ? NULL : on_settings);
+    ui_set_update_handler("sim", sim_update);
+    ui_set_battery(76, false);
 
     printer_state_t p;
     synth(&p, 0);
@@ -162,6 +181,14 @@ int main(int argc, char **argv)
         ui_settings_tab(0);       shot(shots, "5_ajustes_red");
         ui_settings_tab(1);       shot(shots, "6_ajustes_impresora");
         ui_settings_tab(2);       shot(shots, "7_ajustes_pantalla");
+        ui_settings_tab(0);       shot(shots, "7b_sistema");
+        ui_set_update_status(UPD_AVAILABLE, "0.3.1", 0);       shot(shots, "7c_sistema_nueva");
+        ui_set_update_status(UPD_DOWNLOADING, NULL, 40);       shot(shots, "7d_sistema_descarga");
+        ui_set_update_status(UPD_ERROR, NULL, 0);              shot(shots, "7e_sistema_error");
+        ui_set_update_status(UPD_AVAILABLE, "0.3.1", 0);
+        ui_show(SCREEN_DESKTOP);  shot(shots, "7f_escritorio_aviso");
+        ui_set_update_status(UPD_IDLE, NULL, 0);
+        ui_show(SCREEN_SETTINGS);
         ui_settings_tab(0);
         ui_settings_edit(0);      shot(shots, "8_teclado");
         ui_settings_edit(-1);     // cierra el editor

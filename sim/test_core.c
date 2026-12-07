@@ -1,5 +1,5 @@
 // Pruebas de la logica pura (Pomodoro y tiempo):
-//   cc -I core -I $IDF_PATH/components/json/cJSON sim/test_core.c core/pomodoro.c core/weather.c \
+//   cc -I core -I $IDF_PATH/components/json/cJSON sim/test_core.c core/pomodoro.c core/weather.c core/aemet.c core/version.c \
 //      $IDF_PATH/components/json/cJSON/cJSON.c -lm -o /tmp/test_core && /tmp/test_core
 #include <assert.h>
 #include <stdio.h>
@@ -7,9 +7,24 @@
 #include "pomodoro.h"
 #include "weather.h"
 #include "aemet.h"
+#include "version.h"
 
 int main(void)
 {
+    // Versiones y manifest del instalador
+    assert(version_cmp("0.2.0", "0.3.0") < 0 && version_cmp("0.10.0", "0.9.9") > 0);
+    assert(version_cmp("0.3", "0.3.0") == 0 && version_cmp("v1.0.0", "1.0.0") == 0);
+    assert(version_cmp("0.3.0-dirty", "0.3.0") == 0 && version_cmp("1.0.0", "0.99.99") > 0);
+    {
+        char v[24], o[64];
+        assert(version_parse_manifest("{\"name\":\"PrintDesk\",\"version\":\"0.3.0\",\"ota\":\"printdesk-0.3.0-app.bin\",\"builds\":[]}",
+                                      v, sizeof(v), o, sizeof(o)));
+        assert(!strcmp(v, "0.3.0") && !strcmp(o, "printdesk-0.3.0-app.bin"));
+        assert(version_parse_manifest("{\"version\":\"0.2.0\",\"builds\":[]}", v, sizeof(v), o, sizeof(o)) && !o[0]);   // 0.2.0: sin OTA
+        assert(version_parse_manifest("{\"version\":\"9.0.0\",\"ota\":\"https://otro.com/x.bin\"}", v, sizeof(v), o, sizeof(o)) && !o[0]);
+        assert(!version_parse_manifest("{\"ota\":\"x.bin\"}", v, sizeof(v), o, sizeof(o)));
+        assert(!version_parse_manifest("no es json", v, sizeof(v), o, sizeof(o)));
+    }
     pomodoro_t p;
     pomo_init(&p);
     assert(!pomo_tick(&p, 60) && p.remaining_s == POMO_WORK_S);   // parado: no avanza

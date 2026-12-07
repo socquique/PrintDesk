@@ -23,6 +23,9 @@ static const char *T[LANG_COUNT][S_COUNT] = {
         "Sunrise", "Sunset", "Rain today", "No alerts", "From the forecast\n(not official)", "Max / min",
         "Storms", "Heavy rain", "Strong gusts", "Heat", "Frost", "Snow", "Very high UV",
         "today", "tomorrow", "alerts", "Next 24 hours", "Temperature", "Rain %", "yellow", "orange", "red", "Official warnings\nSource: AEMET", "Brightness", "Auto-advance pages", "No",
+        "Check for update", "Install", "Looks for a newer firmware online.", "Checking...", "You have the latest version.", "New version available:\n",
+        "Downloading... keep it plugged in.", "Done. Restarting...", "Update failed. Try again later.", "No Wi-Fi: set it up in the Network tab.",
+        "Checks once a day. If a new version fails, it goes back by itself.", "Try again",
         "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"},
     [LANG_ES] = {"PrintDesk", "Archivo", "Ver", "Especial",
         "Bienvenido", "Welcome - Benvingut", "Buscando impresora...",
@@ -44,6 +47,9 @@ static const char *T[LANG_COUNT][S_COUNT] = {
         "Amanecer", "Atardecer", "Lluvia hoy", "Sin avisos", "Segun la prevision\n(no son oficiales)", "Max / min",
         "Tormentas", "Lluvia fuerte", "Rachas fuertes", "Calor", "Heladas", "Nieve", "UV muy alto",
         "hoy", "manana", "avisos", "Proximas 24 horas", "Temperatura", "Lluvia %", "amarillo", "naranja", "rojo", "Avisos oficiales\nFuente: AEMET", "Brillo", "Pasar paginas solo", "No",
+        "Buscar actualizacion", "Instalar", "Busca en internet un firmware mas nuevo.", "Buscando...", "Tienes la ultima version.", "Hay una version nueva:\n",
+        "Descargando... no la desenchufes.", "Listo. Reiniciando...", "No se pudo actualizar. Prueba mas tarde.", "Sin WiFi: ponla en la pestana Red.",
+        "Lo mira solo cada dia. Si falla, vuelve a la anterior.", "Reintentar",
         "Lun", "Mar", "Mie", "Jue", "Vie", "Sab", "Dom"},
 };
 static lang_t g_lang = LANG_EN;

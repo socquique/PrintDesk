@@ -1,4 +1,6 @@
-// App Ajustes: tres pestanas (Red, Impresora, Pantalla). Los textos se editan
+// App Ajustes: tres pestanas (Red, Impresora, Pantalla). Red lleva tambien la
+// version y la actualizacion del firmware (una cuarta pestana no cabe con la
+// fuente retro de 16 px por letra). Los textos se editan
 // con un teclado en pantalla; para la WiFi es mas comodo el movil (QR que une
 // el movil al punto de acceso PrintDesk-Setup y portal en 192.168.4.1).
 #include "ui_internal.h"
@@ -33,7 +35,9 @@ static const field_def_t FIELDS[F_COUNT] = {
 #define PRINTDESK_PHONE_SETUP 0
 #endif
 
-static lv_obj_t *lay, *tabs[3], *panels[3], *values[F_COUNT];
+#define NTABS 3
+static lv_obj_t *lay, *tabs[NTABS], *panels[NTABS], *values[F_COUNT];
+static lv_obj_t *upd_ver, *upd_status, *upd_fill, *upd_bar, *upd_btn, *upd_btn_label;
 static lv_obj_t *theme_btn[2], *lang_btn[2], *saver_btn[3], *bright_btn[4], *auto_btn[4];
 static lv_obj_t *editor, *editor_ta, *phone;
 static int cur_tab;
@@ -167,6 +171,66 @@ void ui_settings_phone(bool show)
     lv_obj_align(b, LV_ALIGN_BOTTOM_MID, 0, -16);
 }
 
+// ---------------------------------------------------------------- sistema
+// El estado vive aqui (no en los objetos) para sobrevivir a un cambio de tema.
+static ui_update_cb_t upd_cb;
+static char upd_cur[24] = "-", upd_new[24];
+static upd_state_t upd_st;
+static int upd_pct;
+
+bool app_settings_update_ready(void) { return upd_st == UPD_AVAILABLE; }
+
+#define UPD_BAR_W 300
+static void refresh_update(void)
+{
+    if (!upd_status) return;
+    static const str_id_t MSG[] = {
+        [UPD_IDLE] = S_UPD_IDLE, [UPD_CHECKING] = S_UPD_CHECKING, [UPD_LATEST] = S_UPD_LATEST,
+        [UPD_AVAILABLE] = S_UPD_AVAILABLE, [UPD_DOWNLOADING] = S_UPD_DOWNLOADING,
+        [UPD_RESTARTING] = S_UPD_RESTARTING, [UPD_ERROR] = S_UPD_ERROR, [UPD_NO_NET] = S_UPD_NO_NET,
+    };
+    lv_label_set_text_fmt(upd_ver, "Firmware %s", upd_cur);
+    if (upd_st == UPD_AVAILABLE) lv_label_set_text_fmt(upd_status, "%s%s", tr(MSG[upd_st]), upd_new);
+    else lv_label_set_text(upd_status, tr(MSG[upd_st]));
+
+    const bool busy = upd_st == UPD_CHECKING || upd_st == UPD_DOWNLOADING || upd_st == UPD_RESTARTING;
+    if (upd_st == UPD_DOWNLOADING || upd_st == UPD_RESTARTING) {
+        lv_obj_remove_flag(upd_bar, LV_OBJ_FLAG_HIDDEN);
+        const int pct = upd_st == UPD_RESTARTING ? 100 : upd_pct;
+        lv_obj_set_width(upd_fill, (UPD_BAR_W - 2 * ui_line() - 4) * pct / 100);
+    } else {
+        lv_obj_add_flag(upd_bar, LV_OBJ_FLAG_HIDDEN);
+    }
+    if (busy) lv_obj_add_flag(upd_btn, LV_OBJ_FLAG_HIDDEN);
+    else lv_obj_remove_flag(upd_btn, LV_OBJ_FLAG_HIDDEN);
+    if (upd_st == UPD_AVAILABLE) lv_label_set_text_fmt(upd_btn_label, "%s %s", tr(S_UPD_INSTALL), upd_new);
+    else lv_label_set_text(upd_btn_label, tr(upd_st == UPD_ERROR ? S_UPD_RETRY : S_UPD_CHECK));
+}
+
+static void on_update_btn(lv_event_t *e)
+{
+    (void)e;
+    if (!upd_cb) return;
+    upd_cb(upd_st == UPD_AVAILABLE ? UPD_ACT_INSTALL : UPD_ACT_CHECK);
+}
+
+void ui_set_update_handler(const char *version, ui_update_cb_t cb)
+{
+    snprintf(upd_cur, sizeof(upd_cur), "%s", version ? version : "-");
+    upd_cb = cb;
+    refresh_update();
+}
+
+void ui_set_update_status(upd_state_t st, const char *new_version, int pct)
+{
+    const bool badge = (st == UPD_AVAILABLE) != (upd_st == UPD_AVAILABLE);
+    upd_st = st;
+    upd_pct = pct < 0 ? 0 : pct > 100 ? 100 : pct;
+    if (new_version) snprintf(upd_new, sizeof(upd_new), "%s", new_version);
+    refresh_update();
+    if (badge) ui_desktop_refresh_badge();
+}
+
 // ---------------------------------------------------------------- pestanas
 static lv_obj_t *note(lv_obj_t *parent, const char *txt);
 static void on_field(lv_event_t *e) { ui_settings_edit((int)(intptr_t)lv_event_get_user_data(e)); }
@@ -253,8 +317,8 @@ void app_settings_build(void)
     lv_obj_set_size(tr_row, FIELD_W, 34);
     lv_obj_set_flex_flow(tr_row, LV_FLEX_FLOW_ROW);
     lv_obj_set_style_pad_column(tr_row, 8, 0);
-    const str_id_t TABS[3] = {S_TAB_NET, S_TAB_PRINTER, S_TAB_DISPLAY};
-    for (int i = 0; i < 3; i++) tabs[i] = ui_button(tr_row, tr(TABS[i]), on_tab, (void *)(intptr_t)i);
+    const str_id_t TABS[NTABS] = {S_TAB_NET, S_TAB_PRINTER, S_TAB_DISPLAY};
+    for (int i = 0; i < NTABS; i++) tabs[i] = ui_button(tr_row, tr(TABS[i]), on_tab, (void *)(intptr_t)i);
 
     lv_obj_t *p = panel(w, 0);                    // Red
     field(p, 0, F_SSID);
@@ -265,9 +329,28 @@ void app_settings_build(void)
     lv_obj_set_pos(hint, 0, 146);
     lv_obj_t *b = ui_button(p, tr(S_FROM_PHONE), on_phone, NULL);
     lv_obj_set_pos(b, 0, 196);
+    const int fy = 240;          // firmware debajo del movil
 #else
     (void)on_phone;
+    const int fy = 146;
 #endif
+    // Firmware: version, estado, barra de descarga o boton, y nota.
+    upd_ver = ui_label(p, "", NULL);
+    lv_obj_set_pos(upd_ver, 0, fy);
+    upd_status = note(p, "");
+    lv_obj_set_pos(upd_status, 0, fy + 28);
+    upd_bar = ui_plain(p);                        // contenedor para ocultar la barra entera
+    lv_obj_set_pos(upd_bar, 0, fy + 84);
+    lv_obj_set_size(upd_bar, UPD_BAR_W + 4, 26);
+    upd_fill = ui_progress_bar(upd_bar, 0, 0, UPD_BAR_W, 22);
+    upd_btn = ui_button(p, tr(S_UPD_CHECK), on_update_btn, NULL);
+    lv_obj_set_pos(upd_btn, 0, fy + 80);
+    upd_btn_label = lv_obj_get_child(upd_btn, 0);
+#if !PRINTDESK_PHONE_SETUP
+    hint = note(p, tr(S_UPD_NOTE));
+    lv_obj_set_pos(hint, 0, fy + 126);
+#endif
+    refresh_update();
 
     p = panel(w, 1);                              // Impresora
     field(p, 0, F_IP);
@@ -292,6 +375,7 @@ void app_settings_build(void)
     choice_row(p, 248, S_AUTOPLAY, AUTOS, 4, 4, VA, auto_btn);
     (void)SAVERS; (void)VS;   // salvapantallas retirado (Quique, 7-dic-2026); saver_min se queda en settings_t
 
+
     refresh_values();
     ui_settings_tab(cur_tab);
 }
@@ -300,6 +384,7 @@ void app_settings_reset(void)
 {
     // Los objetos ya los ha borrado lv_obj_clean; solo se olvidan los punteros.
     lay = editor = editor_ta = phone = NULL;
+    upd_ver = upd_status = upd_fill = upd_bar = upd_btn = upd_btn_label = NULL;
     memset(tabs, 0, sizeof(tabs));
     memset(panels, 0, sizeof(panels));
     memset(values, 0, sizeof(values));
@@ -307,9 +392,9 @@ void app_settings_reset(void)
 
 void ui_settings_tab(int tab)
 {
-    if (tab < 0 || tab > 2) return;
+    if (tab < 0 || tab >= NTABS) return;
     cur_tab = tab;
-    for (int i = 0; i < 3; i++) {
+    for (int i = 0; i < NTABS; i++) {
         ui_button_set_selected(tabs[i], i == tab);
         if (i == tab) lv_obj_remove_flag(panels[i], LV_OBJ_FLAG_HIDDEN);
         else lv_obj_add_flag(panels[i], LV_OBJ_FLAG_HIDDEN);

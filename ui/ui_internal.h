@@ -45,6 +45,8 @@ void ui_desk_bg(lv_obj_t *o);   // grosor de linea del tema: 2 en 1984, 1 en Pla
 // Apps
 void app_settings_build(void);
 void app_settings_reset(void);
+bool app_settings_update_ready(void);   // hay version nueva: aviso en el escritorio
+void ui_desktop_refresh_badge(void);
 void app_pomodoro_build(void);
 void app_weather_build(void);
 void app_weather_reset(void);
