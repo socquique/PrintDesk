@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PrintDesk — Bambu Lab monitor with a retro desktop</title>
+<meta name="description" content="A Bambu Lab printer monitor with a retro desktop for the Waveshare ESP32-S3-Touch-LCD-4B. Install it from your browser.">
+<style>
+  :root{--paper:#f4f2f7;--ink:#17151c;--ink-2:#5b5766;--rule:#dcd8e3;--accent:#5b3fa0;--code:#ebe8f0;
+        --sans:ui-sans-serif,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;
+        --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:17px;line-height:1.65;-webkit-font-smoothing:antialiased}
+  .page{max-width:700px;margin:0 auto;padding:0 22px 90px}
+  p{margin:0 0 1.1em;max-width:38em}
+  a{color:var(--accent);text-underline-offset:2px}
+  .top{display:flex;justify-content:space-between;align-items:baseline;padding:22px 0 36px;font-family:var(--mono);font-size:12.5px;color:var(--ink-2)}
+  .top a{color:var(--ink-2);text-decoration:none}
+  .kicker{font-family:var(--mono);font-size:12.5px;color:var(--ink-2);letter-spacing:.06em;text-transform:uppercase;margin:0 0 4px}
+  h1{font-size:32px;line-height:1.15;letter-spacing:-.02em;font-weight:660;margin:0 0 14px}
+  h2{font-size:19px;font-weight:660;margin:44px 0 12px;padding-top:22px;border-top:1px solid var(--rule)}
+  .fotos{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:26px 0}
+  .fotos img{width:100%;display:block;border-radius:8px}
+  .tiras{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin:20px 0}
+  .tiras img{width:100%;display:block;image-rendering:pixelated;border:1px solid var(--rule)}
+  ol,ul{padding-left:22px;max-width:38em} li{margin-bottom:.5em}
+  .boton{margin:26px 0 8px}
+  esp-web-install-button{--esp-tools-button-color:var(--accent);--esp-tools-button-text-color:#fff}
+  .nope{background:#f6efe2;border-left:3px solid #b8791a;padding:14px 16px;margin:22px 0;font-size:15.5px}
+  code{font-family:var(--mono);font-size:.9em;background:var(--code);padding:1px 4px;border-radius:3px}
+  footer{margin-top:52px;padding-top:22px;border-top:1px solid var(--rule);font-size:14px;color:var(--ink-2)}
+  [data-es]{display:none} html[lang="es"] [data-en]{display:none} html[lang="es"] [data-es]{display:revert}
+</style>
+<script type="module" src="ewt/install-button.js"></script>
+</head>
+<body>
+<div class="page">
+  <nav class="top">
+    <span><a href="https://github.com/socquique/PrintDesk">github.com/socquique/PrintDesk</a></span>
+    <span><a href="#" onclick="setLang('en');return false">english</a> · <a href="#" onclick="setLang('es');return false">español</a></span>
+  </nav>
+  <p class="kicker">Waveshare ESP32-S3-Touch-LCD-4B · Bambu Lab</p>
+  <h1>PrintDesk</h1>
+  <p data-en>A Bambu Lab printer monitor with a retro desktop. It reads your printer over the local network (no cloud, no account), and also brings the weather and a Pomodoro timer. Made to live inside a tiny 1984-style computer or a translucent 1998-style one, both printable.</p>
+  <p data-es>Un monitor para tu impresora Bambu Lab con escritorio retro. Lee la impresora por la red local (sin nube ni cuenta) y además trae el tiempo y un temporizador Pomodoro. Pensado para ir dentro de un ordenador mini de 1984 o de uno translúcido de 1998, los dos imprimibles.</p>
+  <div class="fotos">
+    <img src="img/g3_escritorio.jpg" alt="PrintDesk desktop">
+    <img src="img/g3_impresora.jpg" alt="Printer window">
+  </div>
+
+  <h2 data-en>What's on screen</h2><h2 data-es>Qué enseña</h2>
+  <ul>
+    <li data-en><strong>Printer:</strong> job, progress, layers and finish time; both nozzles on X2D/H2D; AMS colours, types, remaining % and humidity; fans, Wi-Fi and HMS alerts.</li>
+    <li data-es><strong>Impresora:</strong> trabajo, progreso, capas y hora de fin; los dos cabezales en X2D/H2D; colores, tipos, % restante y humedad del AMS; ventiladores, WiFi y avisos HMS.</li>
+    <li data-en><strong>Weather:</strong> now, a 24-hour chart, next hours, 7 days, details and simple alerts. Data by Open-Meteo.</li>
+    <li data-es><strong>Tiempo:</strong> ahora, gráfica de 24 h, próximas horas, 7 días, detalles y avisos sencillos. Datos de Open-Meteo.</li>
+    <li data-en><strong>Pomodoro</strong> 25/5 and <strong>Settings</strong> with an on-screen keyboard. Two themes: 1984 and Platinum 1998.</li>
+    <li data-es><strong>Pomodoro</strong> 25/5 y <strong>Ajustes</strong> con teclado en pantalla. Dos temas: 1984 y Platinum 1998.</li>
+  </ul>
+  <div class="tiras">
+    <img src="img/platinum_3_printer_1.png" alt=""><img src="img/platinum_3_printer_2.png" alt="">
+    <img src="img/platinum_4_weather_1.png" alt=""><img src="img/84_2_desktop.png" alt="">
+  </div>
+
+  <h2 id="install" data-en>Install</h2><h2 data-es>Instalarlo</h2>
+  <div class="nope" data-en><strong>You need Chrome or Edge on a computer.</strong> This uses WebSerial, which Safari, Firefox and phones don't have.</div>
+  <div class="nope" data-es><strong>Necesitas Chrome o Edge en un ordenador.</strong> Usa WebSerial, que Safari, Firefox y los móviles no tienen.</div>
+  <div class="boton"><esp-web-install-button manifest="firmware/manifest.json"></esp-web-install-button></div>
+  <ol>
+    <li data-en>Plug the board in with a USB-C <strong>data</strong> cable, press the button and pick the port (on a Mac it's called <code>usbmodem</code>).</li>
+    <li data-es>Conecta la placa con un cable USB-C <strong>de datos</strong>, pulsa el botón y elige el puerto (en un Mac se llama <code>usbmodem</code>).</li>
+    <li data-en>On the device: <strong>Settings → Network</strong> for your Wi-Fi, <strong>Settings → Printer</strong> for the printer's IP, serial number and access code (all on the printer's screen, network/LAN settings), and <strong>Settings → Display</strong> for your city.</li>
+    <li data-es>En el aparato: <strong>Ajustes → Red</strong> para tu WiFi, <strong>Ajustes → Impresora</strong> para la IP, el número de serie y el código de acceso (salen en la pantalla de la impresora, ajustes de red/LAN) y <strong>Ajustes → Pantalla</strong> para tu ciudad.</li>
+  </ol>
+  <p data-en>Tested with a Bambu Lab X2D without LAN-only or Developer mode. If your printer refuses the connection, turning on LAN-only mode usually fixes it. Updating keeps your settings.</p>
+  <p data-es>Probado con una Bambu Lab X2D sin modo solo LAN ni modo desarrollador. Si tu impresora rechaza la conexión, activar el modo solo LAN suele arreglarlo. Actualizar conserva tus ajustes.</p>
+
+  <footer>
+    <p data-en>Firmware <span class="ver"></span> · source code, hardware list and build instructions on <a href="https://github.com/socquique/PrintDesk">GitHub</a>. Unofficial project, not affiliated with Bambu Lab or Apple. Weather data by <a href="https://open-meteo.com/">Open-Meteo.com</a> (CC BY 4.0).</p>
+    <p data-es>Firmware <span class="ver"></span> · código, lista de hardware e instrucciones en <a href="https://github.com/socquique/PrintDesk">GitHub</a>. Proyecto no oficial, sin relación con Bambu Lab ni Apple. Datos del tiempo de <a href="https://open-meteo.com/">Open-Meteo.com</a> (CC BY 4.0).</p>
+  </footer>
+</div>
+<script>
+  function setLang(l){document.documentElement.lang=l;try{localStorage.setItem('lang',l)}catch(e){}}
+  setLang((localStorage.getItem('lang'))||(navigator.language||'en').slice(0,2)==='es'?'es':'en');
+  fetch('firmware/manifest.json').then(r=>r.json()).then(m=>document.querySelectorAll('.ver').forEach(e=>e.textContent=m.version));
+</script>
+</body>
+</html>
