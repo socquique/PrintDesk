@@ -37,4 +37,7 @@
 ## Avisos oficiales (investigado 7-dic-2026)
 - **España: AEMET RSS por provincia o zona, sin clave, ~3 KB.** Base `https://www.aemet.es/documentos_d/eltiempo/prediccion/avisos/rss/`: provincia `CAP_AFAP{CCAA}{prov}_RSS.xml` (Alicante = `CAP_AFAP7703`), zona `CAP_AFAZ{CCAA}{prov}{zona}_RSS.xml` (Litoral sur de Alicante = `CAP_AFAZ770303`). Nivel y fenómeno van en el texto de title/description; cada item enlaza a un CAP 1.2. Reutilización libre con «Fuente: AEMET» (nota legal).
 - MeteoAlarm: feed por país de megas (Alemania 7,6 MB): inviable sin servidor. Bright Sky (`api.brightsky.dev/alerts?lat=&lon=`) solo Alemania. NWS de EE. UU. sin verificar.
-- Plan propuesto: si la ciudad está en España, avisos oficiales de AEMET de su provincia (código a partir del geocoding); en el resto, los propios, marcados como no oficiales.
+- **Hecho en 0.2.0:** si la ciudad está en España, avisos oficiales de AEMET de su provincia (`core/aemet.c`: tabla de 59 feeds, nombre de provincia del geocoding de Open-Meteo, isla más cercana en Baleares/Canarias; se juntan repetidos y se quitan los pasados). Fuera de España, los propios. «Ciudad, CC» fuerza el país (`countryCode`).
+
+## Versión publicada: 0.2.0 (7-dic-2026)
+Avisos AEMET, brillo y «Pasar páginas solo» en Ajustes, salvapantallas retirado (Quique). Pila de LVGL a 16 KB (con 7 KB se desbordaba al rehacer la interfaz). NVS acepta el blob corto de 0.1.0: campos nuevos de `settings_t` siempre al final.
