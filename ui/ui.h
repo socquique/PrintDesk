@@ -16,6 +16,8 @@ typedef enum {
 // (guardarlos; si cambian WiFi o impresora, reconectar).
 typedef void (*ui_settings_cb_t)(const settings_t *s);
 
+// Solo la pantalla de arranque, para pintarla cuanto antes (luego ui_init).
+void ui_splash(const settings_t *s);
 void ui_init(const settings_t *s, ui_settings_cb_t on_change);  // empieza en el arranque
 void ui_show(ui_screen_t s);
 void ui_boot_set_progress(int pct);      // para capturas: congela la barra de carga
@@ -26,6 +28,9 @@ void ui_set_weather(const weather_t *w, wx_status_t st);   // tambien pone la te
 
 // Bateria en la barra de menus: pct < 0 la oculta (sin bateria conectada).
 void ui_set_battery(int pct, bool charging);
+
+// Pantalla en suspension (boton PWR): mientras dura, los toques no hacen nada.
+void ui_set_asleep(bool asleep);
 
 // Ajustes (tambien para capturas y pruebas sin pantalla tactil)
 const settings_t *ui_settings(void);

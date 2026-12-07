@@ -13,3 +13,5 @@ typedef struct {
 
 bool power_start(void);
 void power_read(power_t *p);
+// Pulsacion corta del boton PWR desde la ultima llamada (y la borra).
+bool power_key_pressed(void);

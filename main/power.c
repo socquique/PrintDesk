@@ -14,6 +14,9 @@ static const char *TAG = "energia";
 #define REG_VBAT_H 0x34
 #define REG_BAT_DET 0x68        // bit0 deteccion de bateria
 #define REG_BAT_PCT 0xA4
+#define REG_INTEN2 0x41         // bit3 pulsacion corta del boton PWR
+#define REG_INTSTS2 0x49        // idem, estado: se borra escribiendo un 1
+#define PKEY_SHORT (1 << 3)
 
 static i2c_master_dev_handle_t s_dev;
 
@@ -40,7 +43,9 @@ bool power_start(void)
     }
     const i2c_device_config_t dc = {.dev_addr_length = I2C_ADDR_BIT_LEN_7, .device_address = AXP_ADDR, .scl_speed_hz = 400000};
     if (i2c_master_bus_add_device(bus, &dc, &s_dev) != ESP_OK) return false;
-    const bool ok = set_bit(REG_BAT_DET, 0) && set_bit(REG_ADC_CTRL, 0) && set_bit(REG_GAUGE_CTRL, 3);
+    const bool ok = set_bit(REG_BAT_DET, 0) && set_bit(REG_ADC_CTRL, 0) && set_bit(REG_GAUGE_CTRL, 3)
+                    && set_bit(REG_INTEN2, 3);
+    power_key_pressed();   // olvida pulsaciones de antes de arrancar
     ESP_LOGI(TAG, "AXP2101 %s", ok ? "listo" : "sin configurar");
     return ok;
 }
@@ -57,4 +62,13 @@ void power_read(power_t *p)
     if (!p->battery) return;
     if (rd(REG_VBAT_H, v, 2)) p->mv = ((v[0] & 0x1F) << 8) | v[1];
     if (rd(REG_BAT_PCT, &pct, 1) && pct <= 100) p->pct = pct;
+}
+
+bool power_key_pressed(void)
+{
+    uint8_t st;
+    if (!s_dev || !rd(REG_INTSTS2, &st, 1) || !(st & PKEY_SHORT)) return false;
+    const uint8_t w[2] = {REG_INTSTS2, PKEY_SHORT};
+    i2c_master_transmit(s_dev, w, 2, 50);
+    return true;
 }

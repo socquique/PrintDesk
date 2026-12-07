@@ -6,7 +6,7 @@
 
 static lv_obj_t *scr, *menu, *menu_time, *menu_temp, *settings_name;
 static char menu_temp_txt[16], menu_batt_txt[24];
-static lv_obj_t *menu_batt;
+static lv_obj_t *menu_batt, *sleep_shield;
 static lv_obj_t *layers[SCREEN_COUNT];
 static lv_obj_t *boot_fill;
 static lv_timer_t *boot_timer;
@@ -62,9 +62,9 @@ lv_obj_t *ui_progress_bar(lv_obj_t *parent, int x, int y, int w, int h)
 static void menu_relayout(void)
 {
     if (!menu_time) return;
-    lv_obj_align_to(menu_temp, menu_time, LV_ALIGN_OUT_LEFT_MID, -8, 0);
+    lv_obj_align_to(menu_temp, menu_time, LV_ALIGN_OUT_LEFT_MID, -12, 0);
     lv_obj_t *ref = menu_temp_txt[0] ? menu_temp : menu_time;
-    lv_obj_align_to(menu_batt, ref, LV_ALIGN_OUT_LEFT_MID, -8, 0);
+    lv_obj_align_to(menu_batt, ref, LV_ALIGN_OUT_LEFT_MID, -12, 0);
 }
 
 static void build_menu(void)
@@ -78,7 +78,7 @@ static void build_menu(void)
     lv_obj_set_style_border_width(m, ui_line(), 0);
     lv_obj_set_style_border_side(m, LV_BORDER_SIDE_BOTTOM, 0);
     char buf[96];
-    snprintf(buf, sizeof(buf), "%s  %s", tr(S_MENU_APP), tr(S_MENU_FILE));
+    snprintf(buf, sizeof(buf), "%s", tr(S_MENU_APP));   // sin «Archivo»: no hacia nada y chocaba con la bateria (Quique)
     lv_obj_t *l = ui_label(m, buf, NULL);
     lv_obj_align(l, LV_ALIGN_LEFT_MID, 10, -1);
     menu_time = ui_label(m, "--:--", NULL);
@@ -86,7 +86,7 @@ static void build_menu(void)
     // Temperatura con Montserrat: unscii no tiene el simbolo de grado.
     menu_temp = ui_label(m, menu_temp_txt, &lv_font_montserrat_16);
     // Bateria: simbolo de pila de Montserrat y porcentaje; oculta sin bateria.
-    menu_batt = ui_label(m, menu_batt_txt, &lv_font_montserrat_14);
+    menu_batt = ui_label(m, menu_batt_txt, &lv_font_montserrat_16);
     menu_relayout();
 }
 
@@ -166,8 +166,8 @@ static void build_desktop(void)
     ui_desktop_refresh_badge();
 }
 
-// Crea toda la interfaz con el tema y el idioma de g_set.
-static void build_all(void)
+// Fondo y pantalla de arranque con el tema y el idioma de g_set.
+static void build_base(void)
 {
     th = theme_get((theme_id_t)g_set.theme);
     i18n_set_lang((lang_t)g_set.lang);
@@ -182,6 +182,11 @@ static void build_all(void)
         ui_desk_bg(desk);
     }
     build_boot();
+}
+
+// El resto: escritorio, apps y barra de menus.
+static void build_rest(void)
+{
     build_desktop();
     app_printer_build();
     app_pomodoro_build();
@@ -191,12 +196,24 @@ static void build_all(void)
     if (g_have_state) ui_update(&g_last, g_hour, g_min);
 }
 
+static void build_all(void) { build_base(); build_rest(); }
+static bool g_splashed;
+
 // ---------------------------------------------------------------- API
+void ui_splash(const settings_t *s)
+{
+    g_set = *s;
+    build_base();
+    ui_boot_set_progress(0);
+    g_splashed = true;
+}
+
 void ui_init(const settings_t *s, ui_settings_cb_t on_change)
 {
     g_set = *s;
     g_on_change = on_change;
-    build_all();
+    if (!g_splashed) build_base();
+    build_rest();
     ui_show(SCREEN_BOOT);
     boot_pct = 0;
     boot_timer = lv_timer_create(boot_tick, 100, NULL);
@@ -284,9 +301,24 @@ void ui_set_battery(int pct, bool charging)
         const char *sym = charging ? LV_SYMBOL_CHARGE
                         : pct >= 90 ? LV_SYMBOL_BATTERY_FULL : pct >= 65 ? LV_SYMBOL_BATTERY_3
                         : pct >= 40 ? LV_SYMBOL_BATTERY_2 : pct >= 15 ? LV_SYMBOL_BATTERY_1 : LV_SYMBOL_BATTERY_EMPTY;
-        snprintf(menu_batt_txt, sizeof(menu_batt_txt), "%s%d%%", sym, pct);
+        snprintf(menu_batt_txt, sizeof(menu_batt_txt), "%s %d%%", sym, pct);
     }
     if (!menu_batt) return;
     lv_label_set_text(menu_batt, menu_batt_txt);
     menu_relayout();
+}
+
+// Suspension: la plataforma apaga la retroiluminacion; aqui un escudo invisible
+// encima de todo se traga los toques para no pulsar nada a ciegas.
+void ui_set_asleep(bool asleep)
+{
+    if (asleep && !sleep_shield) {
+        sleep_shield = lv_obj_create(lv_layer_top());
+        lv_obj_remove_style_all(sleep_shield);
+        lv_obj_set_size(sleep_shield, UI_W, UI_H);
+        lv_obj_add_flag(sleep_shield, LV_OBJ_FLAG_CLICKABLE);
+    } else if (!asleep && sleep_shield) {
+        lv_obj_delete(sleep_shield);
+        sleep_shield = NULL;
+    }
 }

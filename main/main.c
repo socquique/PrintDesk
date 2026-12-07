@@ -25,11 +25,28 @@ static const char *TAG = "printdesk";
 // bambu_tick los lee una vez por segundo y reconecta si cambian).
 static settings_t s_cur;
 
+static volatile bool s_asleep;
+
+// Boton PWR (pulsacion corta): apaga la pantalla y la vuelve a encender. Lo
+// demas sigue (WiFi, impresora, pomodoro). La larga la atiende el AXP2101 solo.
+static void key_task(void *arg)
+{
+    (void)arg;
+    for (;;) {
+        vTaskDelay(pdMS_TO_TICKS(100));
+        if (!power_key_pressed()) continue;
+        s_asleep = !s_asleep;
+        ESP_LOGI(TAG, "pantalla %s", s_asleep ? "en suspension" : "despierta");
+        if (bsp_display_lock(500)) { ui_set_asleep(s_asleep); bsp_display_unlock(); }
+        bsp_display_brightness_set(s_asleep ? 0 : (s_cur.brightness ? s_cur.brightness : 75));
+    }
+}
+
 static void on_settings(const settings_t *s)
 {
     // Se llama desde la tarea de LVGL (evento de la UI): NVS escribe en ~ms.
     settings_save(s);
-    if (s->brightness != s_cur.brightness) bsp_display_brightness_set(s->brightness);
+    if (s->brightness != s_cur.brightness && !s_asleep) bsp_display_brightness_set(s->brightness);
     s_cur = *s;
     net_apply(s);
 }
@@ -53,9 +70,15 @@ void app_main(void)
     dcfg.lvgl_port_cfg.task_stack = 16 * 1024;
     lv_display_t *disp = bsp_display_start_with_config(&dcfg);
     if (!disp) { ESP_LOGE(TAG, "no arranca la pantalla"); return; }
-    bsp_display_brightness_set(set.brightness ? set.brightness : 75);
 
     const bool pmu = power_start();   // el I2C ya lo ha abierto la pantalla
+    // Primero la manzana con la barra, y luz solo cuando ya esta pintada (antes
+    // se encendia con la pantalla en negro mientras se construian las apps).
+    bsp_display_lock(0);
+    ui_splash(&set);
+    lv_refr_now(NULL);
+    bsp_display_unlock();
+    bsp_display_brightness_set(set.brightness ? set.brightness : 75);
     bsp_display_lock(0);
     ui_init(&set, on_settings);
     bsp_display_unlock();
@@ -66,6 +89,7 @@ void app_main(void)
     // La red despues de la pantalla y sus buffers (TLS necesita RAM interna).
     net_start(&set);
     ota_client_start(&s_cur);
+    if (pmu) xTaskCreate(key_task, "boton", 3072, NULL, 4, NULL);
 
     printer_state_t p;
     int batt_shown = -2;
