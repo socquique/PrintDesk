@@ -1,5 +1,5 @@
 // Simulador de escritorio: ventana SDL 480x480 con la UI real y datos de prueba.
-//   printdesk_sim [--theme 84|platinum] [--screen welcome|progress] [--lang en|es]
+//   printdesk_sim [--theme 84|platinum] [--screen boot|desktop|printer|weather] [--lang en|es]
 //                 [--warp N] [--shots dir]   (vuelca BMP de cada pantalla y sale)
 #include <stdio.h>
 #include <stdlib.h>
@@ -53,15 +53,19 @@ static void synth(printer_state_t *p, long t)
 
 int main(int argc, char **argv)
 {
-    theme_id_t theme = THEME_1984; ui_screen_t screen = SCREEN_PROGRESS;
+    theme_id_t theme = THEME_1984; ui_screen_t screen = SCREEN_BOOT;
     const char *shots = NULL; int warp = 1;
     for (int i = 1; i < argc; i++) {
         if (!strcmp(argv[i], "--theme") && i + 1 < argc) theme = !strcmp(argv[++i], "platinum") ? THEME_PLATINUM : THEME_1984;
-        else if (!strcmp(argv[i], "--screen") && i + 1 < argc) screen = !strcmp(argv[++i], "welcome") ? SCREEN_WELCOME : SCREEN_PROGRESS;
+        else if (!strcmp(argv[i], "--screen") && i + 1 < argc) {
+            const char *v = argv[++i];
+            screen = !strcmp(v, "desktop") ? SCREEN_DESKTOP : !strcmp(v, "printer") ? SCREEN_PRINTER
+                   : !strcmp(v, "weather") ? SCREEN_WEATHER : SCREEN_BOOT;
+        }
         else if (!strcmp(argv[i], "--lang") && i + 1 < argc) i18n_set_lang(i18n_lang_from_code(argv[++i]));
         else if (!strcmp(argv[i], "--warp") && i + 1 < argc) warp = atoi(argv[++i]);
         else if (!strcmp(argv[i], "--shots") && i + 1 < argc) shots = argv[++i];
-        else { fprintf(stderr, "uso: %s [--theme 84|platinum] [--screen welcome|progress] [--lang en|es] [--warp N] [--shots dir]\n", argv[0]); return 1; }
+        else { fprintf(stderr, "uso: %s [--theme 84|platinum] [--screen boot|desktop|printer|weather] [--lang en|es] [--warp N] [--shots dir]\n", argv[0]); return 1; }
     }
     lv_init();
     lv_tick_set_cb(SDL_GetTicks);
@@ -75,11 +79,13 @@ int main(int argc, char **argv)
     ui_update(&p, 10, 42);
 
     if (shots) {
-        ui_show(SCREEN_WELCOME);  shot(shots, "welcome");
-        ui_show(SCREEN_PROGRESS); shot(shots, "progress");
+        ui_boot_set_progress(60); shot(shots, "1_boot");
+        ui_show(SCREEN_DESKTOP);  shot(shots, "2_desktop");
+        ui_show(SCREEN_PRINTER);  shot(shots, "3_printer");
+        ui_show(SCREEN_WEATHER);  shot(shots, "4_weather");
         return 0;
     }
-    ui_show(screen);
+    if (screen != SCREEN_BOOT) ui_show(screen);
     long last = -1;
     for (;;) {
         uint32_t ms = lv_timer_handler();

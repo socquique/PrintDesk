@@ -6,11 +6,13 @@ static const char *T[LANG_COUNT][S_COUNT] = {
     [LANG_EN] = {"PrintDesk", "File", "View", "Special",
         "Welcome", "Bienvenido - Benvingut", "Looking for printer...",
         "Printing", "Paused", "Finished", "Failed", "Idle", "Offline",
-        "Progress", "Time left", "Layer", "Nozzle", "Bed", "Ends at"},
+        "Progress", "Time left", "Layer", "Nozzle", "Bed", "Ends at",
+        "Starting up...", "Printer", "Pomodoro", "Weather", "Settings", "Coming soon"},
     [LANG_ES] = {"PrintDesk", "Archivo", "Ver", "Especial",
         "Bienvenido", "Welcome - Benvingut", "Buscando impresora...",
         "Imprimiendo", "En pausa", "Terminado", "Fallo", "En reposo", "Sin conexion",
-        "Progreso", "Quedan", "Capa", "Boquilla", "Cama", "Termina a las"},
+        "Progreso", "Quedan", "Capa", "Boquilla", "Cama", "Termina a las",
+        "Arrancando...", "Impresora", "Pomodoro", "Tiempo", "Ajustes", "Muy pronto"},
 };
 static lang_t g_lang = LANG_EN;
 void i18n_set_lang(lang_t l) { if (l < LANG_COUNT) g_lang = l; }

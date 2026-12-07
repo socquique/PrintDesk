@@ -11,5 +11,10 @@ lv_image_dsc_t *sprite_make(const char *const *rows, int w, int h,
 
 // Icono propio de bienvenida: ordenador de sobremesa sonriente.
 lv_image_dsc_t *sprite_happy_desktop(bool color, int scale);
+
+// Manzana de fruta (con tallo y hoja, sin mordisco: no es el logotipo de Apple)
+// e iconos de las aplicaciones del escritorio.
+typedef enum { ICON_APPLE = 0, ICON_PRINTER, ICON_POMODORO, ICON_WEATHER, ICON_SETTINGS } icon_id_t;
+lv_image_dsc_t *sprite_icon(icon_id_t id, bool color, int scale);
 // Icono de documento para la ventana de progreso.
 lv_image_dsc_t *sprite_document(int scale);

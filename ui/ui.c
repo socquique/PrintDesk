@@ -9,11 +9,13 @@
 #define MENU_H 22
 
 static const theme_t *th;
-static lv_obj_t *scr, *desk, *menu_time;
-static lv_obj_t *welcome_win, *progress_win, *info_win;
+static lv_obj_t *scr, *desk, *menu, *menu_time;
+static lv_obj_t *layers[SCREEN_COUNT];
+static lv_obj_t *boot_fill;
+static lv_timer_t *boot_timer;
+static int boot_pct;
 static lv_obj_t *l_title, *l_name, *l_model, *l_pct, *l_left, *l_layer, *l_nozzle, *l_bed, *l_ends;
 static lv_obj_t *bar_fill;
-static lv_obj_t *l_status_lbl;
 
 // ---------------------------------------------------------------- patrones
 // Imagen pequena que LVGL repite (tiled): tramado del escritorio, rayas de la
@@ -65,6 +67,8 @@ static lv_obj_t *label(lv_obj_t *parent, const char *txt, const lv_font_t *f)
     lv_label_set_text(l, txt);
     return l;
 }
+
+static void on_close(lv_event_t *e) { (void)e; ui_show(SCREEN_DESKTOP); }
 
 // Ventana clasica: sombra, borde, barra de titulo con rayas y casilla de cierre.
 // Devuelve el area de contenido.
@@ -118,6 +122,9 @@ static lv_obj_t *window(lv_obj_t *parent, int x, int y, int w, int h, const char
         lv_obj_set_style_bg_opa(cb, LV_OPA_COVER, 0);
         lv_obj_set_style_border_color(cb, th->win_border, 0);
         lv_obj_set_style_border_width(cb, th->border > 1 ? 2 : 1, 0);
+        lv_obj_add_flag(cb, LV_OBJ_FLAG_CLICKABLE);
+        lv_obj_set_ext_click_area(cb, 10);    // dedo, no raton
+        lv_obj_add_event_cb(cb, on_close, LV_EVENT_CLICKED, NULL);
         lv_obj_t *tl = label(tb, title, NULL);
         lv_obj_set_style_bg_color(tl, th->title_bg, 0);
         lv_obj_set_style_bg_opa(tl, LV_OPA_COVER, 0);
@@ -143,7 +150,7 @@ static lv_obj_t *row(lv_obj_t *parent, int y, const char *key, lv_obj_t **val)
 // ---------------------------------------------------------------- pantallas
 static void build_menu(void)
 {
-    lv_obj_t *m = plain(scr);
+    lv_obj_t *m = menu = plain(scr);
     lv_obj_set_pos(m, 0, 0);
     lv_obj_set_size(m, W, MENU_H);
     lv_obj_set_style_bg_color(m, th->menu_bg, 0);
@@ -159,27 +166,107 @@ static void build_menu(void)
     lv_obj_align(menu_time, LV_ALIGN_RIGHT_MID, -10, -1);
 }
 
-static void build_welcome(void)
+static lv_obj_t *layer(ui_screen_t id)
 {
-    welcome_win = window(scr, 60, 76, 360, 300, th->mono ? NULL : tr(S_WELCOME), NULL);
-    lv_obj_t *c = welcome_win;
-    lv_image_dsc_t *icon = sprite_happy_desktop(!th->mono, 7);
+    lv_obj_t *l = plain(scr);
+    lv_obj_set_pos(l, 0, 0);
+    lv_obj_set_size(l, W, H);
+    lv_obj_remove_flag(l, LV_OBJ_FLAG_CLICKABLE);
+    layers[id] = l;
+    return l;
+}
+
+static void boot_tick(lv_timer_t *t)
+{
+    (void)t;
+    boot_pct += 4;                       // ~2,5 s a 100 ms por paso
+    ui_boot_set_progress(boot_pct);
+    if (boot_pct >= 100) {
+        lv_timer_delete(boot_timer);
+        boot_timer = NULL;
+        ui_show(SCREEN_DESKTOP);
+    }
+}
+
+static void build_boot(void)
+{
+    lv_obj_t *l = layer(SCREEN_BOOT);
+    lv_obj_t *c = window(l, 100, 110, 280, 250, NULL, NULL);
     lv_obj_t *im = lv_image_create(c);
-    lv_image_set_src(im, icon);
-    lv_obj_align(im, LV_ALIGN_TOP_MID, 0, th->mono ? 30 : 46);
-    lv_obj_t *t = label(c, tr(S_WELCOME), th->font_big);
-    lv_obj_align(t, LV_ALIGN_TOP_MID, 0, th->mono ? 160 : 176);
-    lv_obj_t *s = label(c, tr(S_WELCOME_SUB), NULL);
-    lv_obj_align(s, LV_ALIGN_TOP_MID, 0, th->mono ? 200 : 214);
-    lv_obj_t *q = label(c, tr(S_SEARCHING), NULL);
-    lv_obj_align(q, LV_ALIGN_TOP_MID, 0, th->mono ? 244 : 254);
+    lv_image_set_src(im, sprite_icon(ICON_APPLE, !th->mono, 6));
+    lv_obj_align(im, LV_ALIGN_TOP_MID, 0, 18);
+    lv_obj_t *t = label(c, "PrintDesk", NULL);
+    lv_obj_align(t, LV_ALIGN_TOP_MID, 0, 130);
+    lv_obj_t *s2 = label(c, tr(S_STARTING), NULL);
+    lv_obj_align(s2, LV_ALIGN_TOP_MID, 0, 158);
+
+    static lv_image_dsc_t *fill;
+    lv_obj_t *bar = plain(c);
+    lv_obj_set_pos(bar, 30, 196);
+    lv_obj_set_size(bar, 280 - 60 - 2 * th->border, 18);
+    lv_obj_set_style_bg_color(bar, th->bar_bg, 0);
+    lv_obj_set_style_bg_opa(bar, LV_OPA_COVER, 0);
+    lv_obj_set_style_border_color(bar, th->bar_border, 0);
+    lv_obj_set_style_border_width(bar, th->border > 1 ? 2 : 1, 0);
+    lv_obj_set_style_pad_all(bar, 2, 0);
+    boot_fill = plain(bar);
+    lv_obj_set_size(boot_fill, 0, 18 - 2 * (th->border > 1 ? 2 : 1) - 4);
+    if (!fill) fill = th->mono ? pattern(2, 2, 0, th->bar_a, th->bar_b)
+                               : pattern(12, 12, 2, th->bar_a, th->bar_b);
+    tile(boot_fill, fill);
+}
+
+static void on_icon(lv_event_t *e)
+{
+    ui_show((ui_screen_t)(intptr_t)lv_event_get_user_data(e));
+}
+
+// Icono del escritorio: dibujo + nombre en una etiqueta con fondo (como en el
+// Finder). Toda la caja es pulsable.
+static void desk_icon(lv_obj_t *parent, int cx, int cy, icon_id_t icon, str_id_t name, ui_screen_t target)
+{
+    lv_obj_t *box = plain(parent);
+    lv_obj_set_size(box, 170, 110);
+    lv_obj_set_pos(box, cx - 85, cy - 55);
+    lv_obj_add_flag(box, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_add_event_cb(box, on_icon, LV_EVENT_CLICKED, (void *)(intptr_t)target);
+    lv_obj_t *im = lv_image_create(box);
+    lv_image_set_src(im, sprite_icon(icon, !th->mono, 4));
+    lv_obj_align(im, LV_ALIGN_TOP_MID, 0, 0);
+    lv_obj_t *t = label(box, tr(name), NULL);
+    lv_obj_set_style_bg_color(t, th->mono ? th->paper : th->desk_a, 0);
+    lv_obj_set_style_bg_opa(t, LV_OPA_COVER, 0);
+    if (!th->mono) lv_obj_set_style_text_color(t, lv_color_white(), 0);
+    lv_obj_set_style_pad_hor(t, 4, 0);
+    lv_obj_align(t, LV_ALIGN_TOP_MID, 0, 72);
+}
+
+static void build_desktop(void)
+{
+    lv_obj_t *l = layer(SCREEN_DESKTOP);
+    desk_icon(l, 130, 145, ICON_PRINTER, S_APP_PRINTER, SCREEN_PRINTER);
+    desk_icon(l, 350, 145, ICON_POMODORO, S_APP_POMODORO, SCREEN_POMODORO);
+    desk_icon(l, 130, 330, ICON_WEATHER, S_APP_WEATHER, SCREEN_WEATHER);
+    desk_icon(l, 350, 330, ICON_SETTINGS, S_APP_SETTINGS, SCREEN_SETTINGS);
+}
+
+// Apps aun sin hacer: ventana con su icono y «Muy pronto».
+static void build_placeholder(ui_screen_t id, icon_id_t icon, str_id_t name)
+{
+    lv_obj_t *l = layer(id);
+    lv_obj_t *c = window(l, 40, 60, 400, 360, tr(name), NULL);
+    lv_obj_t *im = lv_image_create(c);
+    lv_image_set_src(im, sprite_icon(icon, !th->mono, 6));
+    lv_obj_align(im, LV_ALIGN_TOP_MID, 0, 70);
+    lv_obj_t *t = label(c, tr(S_SOON), NULL);
+    lv_obj_align(t, LV_ALIGN_TOP_MID, 0, 200);
 }
 
 static void build_progress(void)
 {
     static lv_image_dsc_t *fill;
-    progress_win = window(scr, 24, 48, 432, 300, tr(S_PRINTING), &l_title);
-    lv_obj_t *c = progress_win;
+    lv_obj_t *lay = layer(SCREEN_PRINTER);
+    lv_obj_t *c = window(lay, 24, 48, 432, 300, tr(S_PRINTING), &l_title);
     lv_obj_t *ic = lv_image_create(c);
     lv_image_set_src(ic, sprite_document(3));
     lv_obj_set_pos(ic, 12, 34);
@@ -213,15 +300,13 @@ static void build_progress(void)
         lv_obj_set_style_border_width(bar_fill, 1, 0);
     }
 
-    lv_obj_t *dummy;
     row(c, 180, tr(S_REMAINING), &l_left);
     row(c, 204, tr(S_LAYER), &l_layer);
     row(c, 228, tr(S_NOZZLE), &l_nozzle);
     row(c, 252, tr(S_BED), &l_bed);
-    (void)dummy;
 
-    info_win = window(scr, 24, 362, 432, 92, NULL, NULL);
-    l_ends = label(info_win, "-", NULL);
+    lv_obj_t *info = window(lay, 24, 362, 432, 92, NULL, NULL);
+    l_ends = label(info, "-", NULL);
     lv_obj_align(l_ends, LV_ALIGN_LEFT_MID, 12, 0);
 }
 
@@ -235,30 +320,40 @@ void ui_init(theme_id_t id)
     lv_obj_set_style_bg_opa(scr, LV_OPA_COVER, 0);
     if (th->mono) {                                 // escritorio con tramado
         desk = plain(scr);
-        lv_obj_set_pos(desk, 0, MENU_H);
-        lv_obj_set_size(desk, W, H - MENU_H);
+        lv_obj_set_pos(desk, 0, 0);       // tambien bajo la barra de menus (oculta al arrancar)
+        lv_obj_set_size(desk, W, H);
         lv_obj_set_style_bg_opa(desk, LV_OPA_TRANSP, 0);
         tile(desk, pattern(2, 2, 0, th->desk_a, th->desk_b));
     }
-    build_welcome();
+    build_boot();
+    build_desktop();
     build_progress();
+    build_placeholder(SCREEN_POMODORO, ICON_POMODORO, S_APP_POMODORO);
+    build_placeholder(SCREEN_WEATHER, ICON_WEATHER, S_APP_WEATHER);
+    build_placeholder(SCREEN_SETTINGS, ICON_SETTINGS, S_APP_SETTINGS);
     build_menu();      // la barra de menus va encima de todo
-    ui_show(SCREEN_WELCOME);
+    ui_show(SCREEN_BOOT);
+    boot_timer = lv_timer_create(boot_tick, 100, NULL);
+}
+
+void ui_boot_set_progress(int pct)
+{
+    if (pct > 100) pct = 100;
+    boot_pct = pct;
+    const int b = th->border > 1 ? 2 : 1;
+    lv_obj_set_width(boot_fill, (280 - 60 - 2 * th->border - 2 * b - 4) * pct / 100);
 }
 
 void ui_show(ui_screen_t s)
 {
-    const bool w = (s == SCREEN_WELCOME);
-    if (w) lv_obj_remove_flag(welcome_win, LV_OBJ_FLAG_HIDDEN); else lv_obj_add_flag(welcome_win, LV_OBJ_FLAG_HIDDEN);
-    // Sombras: se ocultan junto a su ventana (la sombra es el hermano anterior).
-    lv_obj_t *wsh = lv_obj_get_child(scr, lv_obj_get_index(welcome_win) - 1);
-    lv_obj_t *psh = lv_obj_get_child(scr, lv_obj_get_index(progress_win) - 1);
-    lv_obj_t *ish = lv_obj_get_child(scr, lv_obj_get_index(info_win) - 1);
-    if (w) lv_obj_remove_flag(wsh, LV_OBJ_FLAG_HIDDEN); else lv_obj_add_flag(wsh, LV_OBJ_FLAG_HIDDEN);
-    lv_obj_t *pw[] = {progress_win, psh, info_win, ish};
-    for (int i = 0; i < 4; i++) {
-        if (w) lv_obj_add_flag(pw[i], LV_OBJ_FLAG_HIDDEN); else lv_obj_remove_flag(pw[i], LV_OBJ_FLAG_HIDDEN);
+    if (s != SCREEN_BOOT && boot_timer) { lv_timer_delete(boot_timer); boot_timer = NULL; }
+    for (int i = 0; i < SCREEN_COUNT; i++) {
+        if (i == (int)s) lv_obj_remove_flag(layers[i], LV_OBJ_FLAG_HIDDEN);
+        else lv_obj_add_flag(layers[i], LV_OBJ_FLAG_HIDDEN);
     }
+    // En el arranque no hay barra de menus, como en los Mac de verdad.
+    if (s == SCREEN_BOOT) lv_obj_add_flag(menu, LV_OBJ_FLAG_HIDDEN);
+    else lv_obj_remove_flag(menu, LV_OBJ_FLAG_HIDDEN);
 }
 
 void ui_update(const printer_state_t *p, int hour, int minute)
