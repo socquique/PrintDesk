@@ -82,7 +82,7 @@ lv_image_dsc_t *sprite_document(int scale)
 
 // ------------------------------------------------------------ iconos 32x32
 // Dibujados con PixelLab (assets/icons), convertidos por tools/icons2c.py.
-extern const uint32_t *const ICON_DATA[5][2];
+extern const uint32_t *const ICON_DATA[ICON_COUNT][2];
 
 lv_image_dsc_t *sprite_icon(icon_id_t id, bool color, int scale)
 {

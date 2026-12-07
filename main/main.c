@@ -14,6 +14,7 @@
 #include "settings.h"
 #include "net.h"
 #include "bambu_client.h"
+#include "weather_client.h"
 #include <time.h>
 
 static const char *TAG = "printdesk";
@@ -61,6 +62,7 @@ void app_main(void)
     for (;;) {
         bambu_tick(&s_cur);
         bambu_get_state(&p);
+        weather_client_tick(&s_cur);
         int hh = -1, mm = -1;
         if (net_time_ok()) {
             time_t now = time(NULL);

@@ -14,7 +14,12 @@ lv_image_dsc_t *sprite_happy_desktop(bool color, int scale);
 
 // Manzana de fruta (con tallo y hoja, sin mordisco: no es el logotipo de Apple)
 // e iconos de las aplicaciones del escritorio.
-typedef enum { ICON_APPLE = 0, ICON_PRINTER, ICON_POMODORO, ICON_WEATHER, ICON_SETTINGS } icon_id_t;
+typedef enum {
+    ICON_APPLE = 0, ICON_PRINTER, ICON_POMODORO, ICON_WEATHER, ICON_SETTINGS,
+    // estados del tiempo (mismo orden que wx_kind_t a partir de ICON_WX_CLEAR, con WEATHER = parcial)
+    ICON_WX_CLEAR, ICON_WX_CLOUDY, ICON_WX_FOG, ICON_WX_RAIN, ICON_WX_SNOW, ICON_WX_STORM,
+    ICON_COUNT
+} icon_id_t;
 lv_image_dsc_t *sprite_icon(icon_id_t id, bool color, int scale);
 // Icono de documento para la ventana de progreso.
 lv_image_dsc_t *sprite_document(int scale);

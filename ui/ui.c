@@ -4,7 +4,8 @@
 #include <stdio.h>
 #include <string.h>
 
-static lv_obj_t *scr, *menu, *menu_time;
+static lv_obj_t *scr, *menu, *menu_time, *menu_temp;
+static char menu_temp_txt[16];
 static lv_obj_t *layers[SCREEN_COUNT];
 static lv_obj_t *boot_fill;
 static lv_timer_t *boot_timer;
@@ -32,7 +33,7 @@ static lv_obj_t *row(lv_obj_t *parent, int y, const char *key, lv_obj_t **val)
     return r;
 }
 
-static lv_obj_t *progress_bar(lv_obj_t *parent, int x, int y, int w, int h)
+lv_obj_t *ui_progress_bar(lv_obj_t *parent, int x, int y, int w, int h)
 {
     if (!bar_pattern) bar_pattern = th->mono ? ui_pattern(2, 2, 0, th->bar_a, th->bar_b)
                                              : ui_pattern(12, 12, 2, th->bar_a, th->bar_b);
@@ -66,11 +67,14 @@ static void build_menu(void)
     lv_obj_set_style_border_width(m, ui_line(), 0);
     lv_obj_set_style_border_side(m, LV_BORDER_SIDE_BOTTOM, 0);
     char buf[96];
-    snprintf(buf, sizeof(buf), "%s  %s  %s", tr(S_MENU_APP), tr(S_MENU_FILE), tr(S_MENU_VIEW));
+    snprintf(buf, sizeof(buf), "%s  %s", tr(S_MENU_APP), tr(S_MENU_FILE));
     lv_obj_t *l = ui_label(m, buf, NULL);
     lv_obj_align(l, LV_ALIGN_LEFT_MID, 10, -1);
     menu_time = ui_label(m, "--:--", NULL);
     lv_obj_align(menu_time, LV_ALIGN_RIGHT_MID, -10, -1);
+    // Temperatura con Montserrat: unscii no tiene el simbolo de grado.
+    menu_temp = ui_label(m, menu_temp_txt, &lv_font_montserrat_16);
+    lv_obj_align_to(menu_temp, menu_time, LV_ALIGN_OUT_LEFT_MID, -12, 0);
 }
 
 lv_obj_t *ui_layer(ui_screen_t id)
@@ -102,7 +106,7 @@ static void build_boot(void)
     lv_obj_align(t, LV_ALIGN_TOP_MID, 0, 130);
     lv_obj_t *s2 = ui_label(c, tr(S_STARTING), NULL);
     lv_obj_align(s2, LV_ALIGN_TOP_MID, 0, 158);
-    boot_fill = progress_bar(c, 30, 196, 280 - 60 - 2 * th->border, 18);
+    boot_fill = ui_progress_bar(c, 30, 196, 280 - 60 - 2 * th->border, 18);
 }
 
 static void on_icon(lv_event_t *e)
@@ -139,18 +143,6 @@ static void build_desktop(void)
     desk_icon(l, 350, 330, ICON_SETTINGS, S_APP_SETTINGS, SCREEN_SETTINGS);
 }
 
-// Apps aun sin hacer: ventana con su icono y «Muy pronto».
-static void build_placeholder(ui_screen_t id, icon_id_t icon, str_id_t name)
-{
-    lv_obj_t *l = ui_layer(id);
-    lv_obj_t *c = ui_window(l, 40, 60, 400, 360, tr(name), NULL);
-    lv_obj_t *im = lv_image_create(c);
-    lv_image_set_src(im, ui_keep(sprite_icon(icon, !th->mono, 3)));
-    lv_obj_align(im, LV_ALIGN_TOP_MID, 0, 70);
-    lv_obj_t *t = ui_label(c, tr(S_SOON), NULL);
-    lv_obj_align(t, LV_ALIGN_TOP_MID, 0, 200);
-}
-
 static void build_progress(void)
 {
     lv_obj_t *lay = ui_layer(SCREEN_PRINTER);
@@ -167,7 +159,7 @@ static void build_progress(void)
     lv_obj_set_pos(cap, 16, 106);
     l_pct = ui_label(c, "0%", th->font_big);
     lv_obj_align(l_pct, LV_ALIGN_TOP_RIGHT, -16, 96);
-    bar_fill = progress_bar(c, 16, 136, 432 - 32 - 2 * th->border, 24);
+    bar_fill = ui_progress_bar(c, 16, 136, 432 - 32 - 2 * th->border, 24);
 
     row(c, 180, tr(S_REMAINING), &l_left);
     row(c, 204, tr(S_LAYER), &l_layer);
@@ -197,8 +189,8 @@ static void build_all(void)
     build_boot();
     build_desktop();
     build_progress();
-    build_placeholder(SCREEN_POMODORO, ICON_POMODORO, S_APP_POMODORO);
-    build_placeholder(SCREEN_WEATHER, ICON_WEATHER, S_APP_WEATHER);
+    app_pomodoro_build();
+    app_weather_build();
     app_settings_build();
     build_menu();      // la barra de menus va encima de todo
     if (g_have_state) ui_update(&g_last, g_hour, g_min);
@@ -226,6 +218,7 @@ static void rebuild_async(void *p)
     ui_free_kept();
     bar_pattern = NULL;
     app_settings_reset();
+    app_weather_reset();
     g_set = g_pending;
     build_all();
     ui_show(SCREEN_SETTINGS);
@@ -298,4 +291,12 @@ void ui_update(const printer_state_t *p, int hour, int minute)
     } else {
         lv_label_set_text(l_ends, tr(st));
     }
+}
+
+void ui_menu_set_temp(const char *txt)
+{
+    snprintf(menu_temp_txt, sizeof(menu_temp_txt), "%s", txt);
+    if (!menu_temp) return;
+    lv_label_set_text(menu_temp, menu_temp_txt);
+    lv_obj_align_to(menu_temp, menu_time, LV_ALIGN_OUT_LEFT_MID, -12, 0);
 }

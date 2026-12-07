@@ -3,6 +3,7 @@
 #include "theme.h"
 #include "../core/printer.h"
 #include "../core/settings.h"
+#include "../core/weather.h"
 
 // Arranque (manzana + barra) -> escritorio con 4 iconos -> una ventana por app.
 typedef enum {
@@ -19,6 +20,9 @@ void ui_init(const settings_t *s, ui_settings_cb_t on_change);  // empieza en el
 void ui_show(ui_screen_t s);
 void ui_boot_set_progress(int pct);      // para capturas: congela la barra de carga
 void ui_update(const printer_state_t *p, int hour, int minute);
+
+typedef enum { WXS_NO_CITY = 0, WXS_LOADING, WXS_ERROR, WXS_OK } wx_status_t;
+void ui_set_weather(const weather_t *w, wx_status_t st);   // tambien pone la temperatura en la barra de menus
 
 // Ajustes (tambien para capturas y pruebas sin pantalla tactil)
 const settings_t *ui_settings(void);

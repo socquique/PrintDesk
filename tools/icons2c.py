@@ -14,7 +14,8 @@ from pathlib import Path
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
-NAMES = ["apple", "printer", "pomodoro", "weather", "settings"]
+NAMES = ["apple", "printer", "pomodoro", "weather", "settings",
+         "wx_clear", "wx_cloudy", "wx_fog", "wx_rain", "wx_snow", "wx_storm"]
 BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]
 
 
@@ -66,7 +67,7 @@ def main():
         one = ROOT / "assets/icons" / f"{n}_1bit.png"
         m = Image.open(one).convert("RGBA") if one.exists() else mono(icons[n])
         parts.append(carray(f"ICON_{n.upper()}_MONO", m))
-    parts.append("\nconst uint32_t *const ICON_DATA[5][2] = {\n")
+    parts.append(f"\nconst uint32_t *const ICON_DATA[{len(NAMES)}][2] = {{\n")
     for n in NAMES:
         parts.append(f"    {{ICON_{n.upper()}_MONO, ICON_{n.upper()}_COLOR}},\n")
     parts.append("};\n")

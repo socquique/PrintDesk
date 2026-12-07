@@ -3,7 +3,7 @@
 const theme_t *th;
 
 // ---------------------------------------------------------------- memoria
-#define MAX_KEPT 48
+#define MAX_KEPT 64
 static lv_image_dsc_t *kept[MAX_KEPT];
 static int nkept;
 static lv_image_dsc_t *stripes;      // rayas de la barra de titulo (por tema)

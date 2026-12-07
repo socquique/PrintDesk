@@ -33,3 +33,8 @@ void ui_desk_bg(lv_obj_t *o);   // grosor de linea del tema: 2 en 1984, 1 en Pla
 // Apps
 void app_settings_build(void);
 void app_settings_reset(void);
+void app_pomodoro_build(void);
+void app_weather_build(void);
+void app_weather_reset(void);
+lv_obj_t *ui_progress_bar(lv_obj_t *parent, int x, int y, int w, int h);   // devuelve el relleno
+void ui_menu_set_temp(const char *txt);

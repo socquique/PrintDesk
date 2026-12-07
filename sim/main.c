@@ -96,11 +96,23 @@ int main(int argc, char **argv)
     synth(&p, 0);
     ui_update(&p, 10, 42);
 
+    // Tiempo de ejemplo (el mismo JSON que sim/test_core.c)
+    {
+        weather_t w; memset(&w, 0, sizeof(w));
+        strcpy(w.place, set.city[0] ? set.city : "Valencia");
+        const char *fc = "{\"current\":{\"temperature_2m\":14.6,\"relative_humidity_2m\":61,\"weather_code\":2,"
+            "\"wind_speed_10m\":12.3},\"daily\":{\"time\":[\"2026-12-07\",\"2026-12-08\",\"2026-12-09\",\"2026-12-10\"],"
+            "\"weather_code\":[2,61,0,95],\"temperature_2m_max\":[17.1,15,18.4,13],\"temperature_2m_min\":[8,9.6,7,6]}}";
+        weather_parse_forecast(&w, fc, strlen(fc));
+        ui_set_weather(&w, WXS_OK);
+    }
+
     if (shots) {
         ui_boot_set_progress(60); shot(shots, "1_boot");
         ui_show(SCREEN_DESKTOP);  shot(shots, "2_desktop");
         ui_show(SCREEN_PRINTER);  shot(shots, "3_printer");
         ui_show(SCREEN_WEATHER);  shot(shots, "4_weather");
+        ui_show(SCREEN_POMODORO); shot(shots, "4b_pomodoro");
         ui_show(SCREEN_SETTINGS);
         ui_settings_tab(0);       shot(shots, "5_ajustes_red");
         ui_settings_tab(1);       shot(shots, "6_ajustes_impresora");
