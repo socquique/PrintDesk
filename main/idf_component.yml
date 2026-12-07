@@ -1,0 +1,5 @@
+dependencies:
+  idf: ">=5.5"
+  waveshare/esp32_s3_touch_lcd_4b: "^2.0.0"
+  # La misma LVGL que el simulador (sim/vendor/lvgl, v9.5.0)
+  lvgl/lvgl: "~9.5.0"

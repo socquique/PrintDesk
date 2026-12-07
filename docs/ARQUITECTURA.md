@@ -33,3 +33,8 @@ Arranque con manzana y barra de carga (~2,5 s) → escritorio con 4 iconos → u
 - «Desde el móvil» enseña un QR que une el móvil a la red abierta `PrintDesk-Setup`, más «abre 192.168.4.1». **Pendiente en el firmware:** levantar ese punto de acceso y el portal web mientras la ventana está abierta.
 - Tema e idioma se aplican al momento: la interfaz se rehace (`lv_async_call`, se libera la memoria de imágenes con `ui_free_kept`) y vuelve a Ajustes › Pantalla.
 - `core/settings.h`: struct de ajustes. El simulador los guarda en `sim/printdesk_settings.txt` (fuera de git); el firmware lo hará en NVS. Secretos nunca en el repo ni en el log.
+
+## Firmware en la placa (7-dic-2026)
+- `idf.py build flash` desde la raíz (ESP-IDF 5.5.2). `main/` compila los mismos `ui/` y `core/` que el simulador; LVGL fijada a 9.5.0 en los dos.
+- Ajustes en NVS (`main/settings_nvs.c`, un blob con versión).
+- Datos de la impresora todavía de prueba (`synth` en `main/main.c`). Hora falsa hasta tener WiFi + SNTP.
