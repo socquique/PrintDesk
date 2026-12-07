@@ -14,6 +14,8 @@ Made to live inside two printable cases: a tiny 1984-style computer and a transl
 - **Weather** — current conditions, a **24-hour chart** (temperature and chance of rain), next hours, 7 days and details (feels like, gusts, pressure, UV, sunrise/sunset). Data by [Open-Meteo](https://open-meteo.com/), free and without an API key. **Alerts**: in Spain, the **official AEMET warnings** for your province (Source: AEMET); elsewhere, simple alerts worked out from the forecast (not official). Type `City, CC` (e.g. `Mahon, ES`) if your city name exists in several countries.
 - **Pomodoro** — 25/5 focus timer with a long break every four; it keeps counting with the window closed and pops up when a phase ends.
 - **Settings on the device** — Wi-Fi, printer, city, theme, language, brightness and auto-advancing pages (the Printer and Weather pages can turn by themselves every 5, 10 or 20 s), with an on-screen keyboard. Everything is stored on the board.
+- **Updates over Wi-Fi** — **Settings → Network → Check for update** (it also checks by itself once a day). If a new version fails to start, the device goes back to the previous one on its own. Boards on 0.1.0 or 0.2.0 need the web installer once to get 0.3.0.
+- **Battery** — level in the menu bar when running on the optional battery (a bolt when on USB). The short press of the side **PWR** button turns the screen off and on; a long press powers the board off on battery.
 - **Two themes**: black-and-white **1984** and **Platinum 1998**. English and Spanish.
 
 | Desktop | Printer | Nozzles | Filament |
