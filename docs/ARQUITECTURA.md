@@ -38,3 +38,7 @@ Arranque con manzana y barra de carga (~2,5 s) → escritorio con 4 iconos → u
 - `idf.py build flash` desde la raíz (ESP-IDF 5.5.2). `main/` compila los mismos `ui/` y `core/` que el simulador; LVGL fijada a 9.5.0 en los dos.
 - Ajustes en NVS (`main/settings_nvs.c`, un blob con versión).
 - Datos de la impresora todavía de prueba (`synth` en `main/main.c`). Hora falsa hasta tener WiFi + SNTP.
+
+## Hito: datos reales de la impresora (7-dic-2026)
+- **Bambu Lab X2D de Quique: el MQTT local funciona SIN «Sólo LAN» ni modo desarrollador** (firmware de la impresora a 7-dic-2026). La nube y Bambu Handy siguen activos. Esto contradice la guía de SimplyPrint para la X2D: no ponerlo como requisito en la ficha.
+- Conexión: `mqtts://IP:8883`, usuario `bblp`, código de acceso; certificado sin verificar de momento (`CONFIG_ESP_TLS_SKIP_SERVER_CERT_VERIFY`).
