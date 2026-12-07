@@ -8,6 +8,7 @@
 #define UI_W 480
 #define UI_H 480
 #define UI_MENU_H 22
+#define UI_TITLE_H 30     // barra de titulo de las ventanas (alta para el dedo)
 
 extern const theme_t *th;
 
@@ -27,6 +28,15 @@ lv_obj_t *ui_layer(ui_screen_t id);
 lv_obj_t *ui_button(lv_obj_t *parent, const char *txt, lv_event_cb_t cb, void *user);
 void ui_button_set_selected(lv_obj_t *btn, bool selected);
 int ui_line(void);
+// Paginas que se pasan deslizando dentro de una ventana, con puntos abajo.
+// Ocupa la ventana bajo la barra de titulo; devuelve el tileview y rellena pages[].
+lv_obj_t *ui_pager(lv_obj_t *win, int w, int h, int n, lv_obj_t **pages);
+void ui_pager_go(lv_obj_t *tv, int page);
+// Fila «clave ... valor» a lo ancho; devuelve la etiqueta del valor.
+lv_obj_t *ui_kv_row(lv_obj_t *parent, int x, int y, int w, const char *key, const lv_font_t *val_font);
+// Titulo centrado de una pagina
+lv_obj_t *ui_page_title(lv_obj_t *page, const char *txt);
+#define DEG "\xC2\xB0"   // simbolo de grado en UTF-8 (solo en las fuentes Montserrat)
 // Fondo de escritorio (tramado en 1984, color en Platinum) para tapar lo de debajo.
 void ui_desk_bg(lv_obj_t *o);   // grosor de linea del tema: 2 en 1984, 1 en Platinum
 
@@ -36,5 +46,8 @@ void app_settings_reset(void);
 void app_pomodoro_build(void);
 void app_weather_build(void);
 void app_weather_reset(void);
+void app_printer_build(void);
+void app_printer_update(const printer_state_t *p, int hour, int minute);
+void app_printer_reset(void);
 lv_obj_t *ui_progress_bar(lv_obj_t *parent, int x, int y, int w, int h);   // devuelve el relleno
 void ui_menu_set_temp(const char *txt);

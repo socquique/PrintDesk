@@ -43,6 +43,23 @@ int main(void)
     assert(!strcmp(bambu_model_from_serial("00M09A123456789"), "X1C"));
     assert(!strcmp(bambu_model_from_serial("20P00000000"), "X2D"));
     assert(!strcmp(bambu_model_from_serial("ZZZ"), ""));
+    // Informe real de una X2D en reposo (anonimizado): doble cabezal y dos AMS
+    FILE *f = fopen("sim/fixtures/x2d_idle.json", "rb");
+    assert(f);
+    static char buf[16384];
+    const size_t n = fread(buf, 1, sizeof(buf), f);
+    fclose(f);
+    printer_state_t x; memset(&x, 0, sizeof(x)); x.chamber = -1; x.active_nozzle = -1;
+    assert(bambu_apply_report(&x, buf, n));
+    assert(x.state == PRN_IDLE && x.nozzle_count == 2);
+    assert(x.noz[0].temp == 27 && x.noz[0].target == 0 && x.noz[1].diameter > 0.39f);
+    assert(!strcmp(x.noz[0].type, "HS01") && x.chamber == 25 && x.bed == 25);
+    assert(x.ams[0].present && x.ams[0].slots == 4 && x.ams[0].humidity == 26);
+    assert(!strcmp(x.ams[0].tray[1].name, "PLA Matte") && x.ams[0].tray[1].rgba == 0x0078BFFFu);
+    assert(x.ams[0].tray[0].remain == 63);
+    assert(x.ams[1].present && x.ams[1].id == 128 && x.ams[1].slots == 1);
+    assert(x.ext.present && !strcmp(x.ext.type, "PLA"));
+    assert(x.wifi_dbm == -69 && x.speed_level == 2 && !x.chamber_light && x.hms_count == 0);
     printf("test_bambu: todo OK\n");
     return 0;
 }

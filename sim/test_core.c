@@ -36,6 +36,32 @@ int main(void)
     assert(w.day[1].kind == WX_RAIN && w.day[2].kind == WX_CLEAR && w.day[3].kind == WX_STORM);
     assert(w.day[2].tmax == 18 && w.day[1].tmin == 10);
     assert(weather_kind_from_wmo(45) == WX_FOG && weather_kind_from_wmo(73) == WX_SNOW);
+    assert(w.nalerts == 0);
+
+    // Avisos propios: tormenta hoy y rachas de 85 km/h manana (naranja)
+    const char *bad = "{\"current\":{\"temperature_2m\":20},\"daily\":{\"time\":[\"2026-12-07\",\"2026-12-08\"],"
+        "\"weather_code\":[95,3],\"temperature_2m_max\":[22,20],\"temperature_2m_min\":[12,11],"
+        "\"wind_gusts_10m_max\":[40,85],\"precipitation_sum\":[25,0]}}";
+    weather_t b; memset(&b, 0, sizeof(b));
+    assert(weather_parse_forecast(&b, bad, strlen(bad)));
+    assert(b.nalerts == 3);
+    assert(b.alert[0].kind == WXA_STORM && b.alert[0].day == 0);
+    assert(b.alert[1].kind == WXA_RAIN && b.alert[1].value == 25 && b.alert[1].level == 1);
+    assert(b.alert[2].kind == WXA_WIND && b.alert[2].day == 1 && b.alert[2].level == 2);
+
+    // Respuesta real de Open-Meteo (Denia, 7-dic-2026)
+    FILE *f = fopen("sim/fixtures/openmeteo_forecast.json", "rb");
+    assert(f);
+    static char buf[8192];
+    const size_t n = fread(buf, 1, sizeof(buf), f);
+    fclose(f);
+    weather_t r; memset(&r, 0, sizeof(r));
+    assert(weather_parse_forecast(&r, buf, n));
+    assert(r.hour[0].hour >= 0 && r.hour[11].hour >= 0);
+    assert(r.day[0].sunrise > 6 * 60 && r.day[0].sunset > 16 * 60 && r.day[6].tmax != 0);
+    assert(r.pressure > 950 && r.pressure < 1060);
+    printf("real: %d C (sens. %d), rachas %d, %d avisos, sale %02d:%02d\n", r.temp, r.feels, r.gust_kmh,
+           r.nalerts, r.day[0].sunrise / 60, r.day[0].sunrise % 60);
     printf("test_core: todo OK\n");
     return 0;
 }

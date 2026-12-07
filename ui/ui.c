@@ -10,8 +10,6 @@ static lv_obj_t *layers[SCREEN_COUNT];
 static lv_obj_t *boot_fill;
 static lv_timer_t *boot_timer;
 static int boot_pct;
-static lv_obj_t *l_title, *l_name, *l_model, *l_pct, *l_left, *l_layer, *l_nozzle, *l_bed, *l_ends;
-static lv_obj_t *bar_fill;
 static lv_image_dsc_t *bar_pattern;      // relleno de las barras de progreso (por tema)
 
 static settings_t g_set;
@@ -19,19 +17,6 @@ static ui_settings_cb_t g_on_change;
 static printer_state_t g_last;
 static int g_hour, g_min;
 static bool g_have_state;
-
-// ---------------------------------------------------------------- piezas
-static lv_obj_t *row(lv_obj_t *parent, int y, const char *key, lv_obj_t **val)
-{
-    lv_obj_t *r = ui_plain(parent);
-    lv_obj_set_pos(r, 16, y);
-    lv_obj_set_size(r, 432 - 32 - 2 * th->border, 20);
-    lv_obj_set_flex_flow(r, LV_FLEX_FLOW_ROW);
-    lv_obj_set_flex_align(r, LV_FLEX_ALIGN_SPACE_BETWEEN, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
-    ui_label(r, key, NULL);
-    *val = ui_label(r, "-", NULL);
-    return r;
-}
 
 lv_obj_t *ui_progress_bar(lv_obj_t *parent, int x, int y, int w, int h)
 {
@@ -143,34 +128,6 @@ static void build_desktop(void)
     desk_icon(l, 350, 330, ICON_SETTINGS, S_APP_SETTINGS, SCREEN_SETTINGS);
 }
 
-static void build_progress(void)
-{
-    lv_obj_t *lay = ui_layer(SCREEN_PRINTER);
-    lv_obj_t *c = ui_window(lay, 24, 48, 432, 300, tr(S_PRINTING), &l_title);
-    lv_obj_t *ic = lv_image_create(c);
-    lv_image_set_src(ic, ui_keep(sprite_document(3)));
-    lv_obj_set_pos(ic, 12, 34);
-    l_name = ui_label(c, "-", NULL);
-    lv_obj_set_pos(l_name, 70, 44);
-    l_model = ui_label(c, "-", NULL);
-    lv_obj_set_pos(l_model, 70, 66);
-
-    lv_obj_t *cap = ui_label(c, tr(S_PROGRESS), NULL);
-    lv_obj_set_pos(cap, 16, 106);
-    l_pct = ui_label(c, "0%", th->font_big);
-    lv_obj_align(l_pct, LV_ALIGN_TOP_RIGHT, -16, 96);
-    bar_fill = ui_progress_bar(c, 16, 136, 432 - 32 - 2 * th->border, 24);
-
-    row(c, 180, tr(S_REMAINING), &l_left);
-    row(c, 204, tr(S_LAYER), &l_layer);
-    row(c, 228, tr(S_NOZZLE), &l_nozzle);
-    row(c, 252, tr(S_BED), &l_bed);
-
-    lv_obj_t *info = ui_window(lay, 24, 362, 432, 92, NULL, NULL);
-    l_ends = ui_label(info, "-", NULL);
-    lv_obj_align(l_ends, LV_ALIGN_LEFT_MID, 12, 0);
-}
-
 // Crea toda la interfaz con el tema y el idioma de g_set.
 static void build_all(void)
 {
@@ -188,7 +145,7 @@ static void build_all(void)
     }
     build_boot();
     build_desktop();
-    build_progress();
+    app_printer_build();
     app_pomodoro_build();
     app_weather_build();
     app_settings_build();
@@ -219,6 +176,7 @@ static void rebuild_async(void *p)
     bar_pattern = NULL;
     app_settings_reset();
     app_weather_reset();
+    app_printer_reset();
     g_set = g_pending;
     build_all();
     ui_show(SCREEN_SETTINGS);
@@ -265,32 +223,7 @@ void ui_update(const printer_state_t *p, int hour, int minute)
     if (hour < 0) lv_label_set_text(menu_time, "--:--");
     else { snprintf(b, sizeof(b), "%02d:%02d", hour, minute); lv_label_set_text(menu_time, b); }
 
-    const str_id_t st = p->state == PRN_PAUSED ? S_PAUSED : p->state == PRN_FINISHED ? S_FINISHED
-                      : p->state == PRN_FAILED ? S_FAILED : p->state == PRN_IDLE ? S_IDLE
-                      : p->state == PRN_OFFLINE ? S_OFFLINE : S_PRINTING;
-    lv_label_set_text(l_title, tr(st));
-    lv_label_set_text(l_name, p->name[0] ? p->name : "-");
-    snprintf(b, sizeof(b), "Bambu Lab %s", p->model);
-    lv_label_set_text(l_model, b);
-    snprintf(b, sizeof(b), "%d%%", p->percent);
-    lv_label_set_text(l_pct, b);
-    const int inner = 432 - 32 - 2 * th->border - 2 * ui_line() - 4;
-    lv_obj_set_width(bar_fill, inner * p->percent / 100);
-    snprintf(b, sizeof(b), "%d h %02d min", p->remaining_min / 60, p->remaining_min % 60);
-    lv_label_set_text(l_left, b);
-    snprintf(b, sizeof(b), "%d / %d", p->layer, p->total_layers);
-    lv_label_set_text(l_layer, b);
-    snprintf(b, sizeof(b), "%d / %d C", p->nozzle, p->nozzle_target);
-    lv_label_set_text(l_nozzle, b);
-    snprintf(b, sizeof(b), "%d / %d C", p->bed, p->bed_target);
-    lv_label_set_text(l_bed, b);
-    if (hour >= 0 && (p->state == PRN_RUNNING || p->state == PRN_PAUSED)) {
-        const int end = (hour * 60 + minute + p->remaining_min) % (24 * 60);
-        snprintf(b, sizeof(b), "%s %02d:%02d", tr(S_ENDS_AT), end / 60, end % 60);
-        lv_label_set_text(l_ends, b);
-    } else {
-        lv_label_set_text(l_ends, tr(st));
-    }
+    app_printer_update(p, hour, minute);
 }
 
 void ui_menu_set_temp(const char *txt)

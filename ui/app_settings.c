@@ -85,9 +85,9 @@ void ui_settings_edit(int f)
     ui_desk_bg(editor);
     lv_obj_add_flag(editor, LV_OBJ_FLAG_CLICKABLE);
 
-    lv_obj_t *w = ui_window(editor, 16, 40, 448, 120, tr(FIELDS[f].caption), NULL);
+    lv_obj_t *w = ui_window(editor, 16, 40, 448, 130, tr(FIELDS[f].caption), NULL);
     editor_ta = lv_textarea_create(w);
-    lv_obj_set_pos(editor_ta, 14, 44);
+    lv_obj_set_pos(editor_ta, 14, UI_TITLE_H + 18);
     lv_obj_set_size(editor_ta, FIELD_W + 2, 46);
     lv_textarea_set_one_line(editor_ta, true);
     lv_textarea_set_max_length(editor_ta, (uint32_t)FIELDS[f].size - 1);
@@ -152,11 +152,11 @@ void ui_settings_phone(bool show)
     lv_qrcode_update(qr, data, (uint32_t)strlen(data));
     lv_obj_set_style_border_color(qr, lv_color_white(), 0);
     lv_obj_set_style_border_width(qr, 8, 0);
-    lv_obj_align(qr, LV_ALIGN_TOP_MID, 0, 36);
+    lv_obj_align(qr, LV_ALIGN_TOP_MID, 0, UI_TITLE_H + 12);
     lv_obj_t *l1 = ui_label(w, tr(S_PHONE_STEP1), NULL);
-    lv_obj_align(l1, LV_ALIGN_TOP_MID, 0, 240);
+    lv_obj_align(l1, LV_ALIGN_TOP_MID, 0, 248);
     lv_obj_t *l2 = ui_label(w, tr(S_PHONE_STEP2), NULL);
-    lv_obj_align(l2, LV_ALIGN_TOP_MID, 0, 266);
+    lv_obj_align(l2, LV_ALIGN_TOP_MID, 0, 274);
     lv_obj_t *b = ui_button(w, tr(S_CLOSE), on_phone_close, NULL);
     lv_obj_align(b, LV_ALIGN_BOTTOM_MID, 0, -16);
 }
@@ -227,8 +227,8 @@ static lv_obj_t *note(lv_obj_t *parent, const char *txt)
 static lv_obj_t *panel(lv_obj_t *win, int i)
 {
     lv_obj_t *p = ui_plain(win);
-    lv_obj_set_pos(p, 20, 80);
-    lv_obj_set_size(p, FIELD_W + 4, WIN_H - 90);
+    lv_obj_set_pos(p, 20, UI_TITLE_H + 54);
+    lv_obj_set_size(p, FIELD_W + 4, WIN_H - UI_TITLE_H - 60);
     panels[i] = p;
     return p;
 }
@@ -239,7 +239,7 @@ void app_settings_build(void)
     lv_obj_t *w = ui_window(lay, WIN_X, WIN_Y, WIN_W, WIN_H, tr(S_APP_SETTINGS), NULL);
 
     lv_obj_t *tr_row = ui_plain(w);
-    lv_obj_set_pos(tr_row, 20, 34);
+    lv_obj_set_pos(tr_row, 20, UI_TITLE_H + 10);
     lv_obj_set_size(tr_row, FIELD_W, 34);
     lv_obj_set_flex_flow(tr_row, LV_FLEX_FLOW_ROW);
     lv_obj_set_style_pad_column(tr_row, 8, 0);

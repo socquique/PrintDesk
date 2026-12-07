@@ -59,7 +59,7 @@ void weather_client_tick(const settings_t *s)
     static bool geo_ok;
     static int64_t next_us;
     static wx_status_t shown = (wx_status_t)-1;
-    static char buf[6 * 1024];
+    static char buf[8 * 1024];
     body_t body = {.buf = buf, .cap = sizeof(buf)};
 
     if (strcmp(city, s->city) || lang != (char)s->lang) {     // ciudad o idioma nuevos
@@ -76,7 +76,7 @@ void weather_client_tick(const settings_t *s)
     if (!net_has_ip() || esp_timer_get_time() < next_us) return;
     if (!w.valid && shown != WXS_LOADING) { show(NULL, WXS_LOADING); shown = WXS_LOADING; }
 
-    char url[320];
+    char url[640];   // la de la prevision ronda los 450 caracteres
     if (!geo_ok) {
         weather_geo_url(url, sizeof(url), city, lang ? "es" : "en");
         geo_ok = get(url, &body) && weather_parse_geo(&w, body.buf, body.len);

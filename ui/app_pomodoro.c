@@ -60,18 +60,18 @@ void app_pomodoro_build(void)
 
     lv_obj_t *im = lv_image_create(w);
     lv_image_set_src(im, ui_keep(sprite_icon(ICON_POMODORO, !th->mono, 3)));
-    lv_obj_align(im, LV_ALIGN_TOP_MID, 0, 30);
+    lv_obj_align(im, LV_ALIGN_TOP_MID, 0, UI_TITLE_H + 6);
     l_phase = ui_label(w, "", NULL);
-    lv_obj_align(l_phase, LV_ALIGN_TOP_MID, 0, 132);
+    lv_obj_align(l_phase, LV_ALIGN_TOP_MID, 0, 138);
     l_time = ui_label(w, "25:00", &lv_font_montserrat_48);
-    lv_obj_align(l_time, LV_ALIGN_TOP_MID, 0, 156);
-    fill = ui_progress_bar(w, 30, 220, BAR_W, 20);
+    lv_obj_align(l_time, LV_ALIGN_TOP_MID, 0, 162);
+    fill = ui_progress_bar(w, 30, 226, BAR_W, 20);
 
     // Un tomatito por pomodoro terminado (hasta 8)
     tomato_img = ui_keep(sprite_icon(ICON_POMODORO, !th->mono, 1));
     lv_obj_t *row = ui_plain(w);
     lv_obj_set_size(row, 8 * 36, 34);
-    lv_obj_align(row, LV_ALIGN_TOP_MID, 0, 252);
+    lv_obj_align(row, LV_ALIGN_TOP_MID, 0, 258);
     lv_obj_set_flex_flow(row, LV_FLEX_FLOW_ROW);
     lv_obj_set_flex_align(row, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
     lv_obj_set_style_pad_column(row, 4, 0);
@@ -80,7 +80,7 @@ void app_pomodoro_build(void)
         lv_image_set_src(tomatoes[i], tomato_img);
     }
     l_done = ui_label(w, "", NULL);
-    lv_obj_align(l_done, LV_ALIGN_TOP_LEFT, 30, 292);
+    lv_obj_align(l_done, LV_ALIGN_TOP_LEFT, 30, 298);
 
     lv_obj_t *btns = ui_plain(w);
     lv_obj_set_size(btns, WW - 40, 80);

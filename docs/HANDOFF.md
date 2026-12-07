@@ -3,9 +3,9 @@
 **Qué hay:** firmware ESP-IDF 5.5.2 + LVGL 9.5 para la Waveshare ESP32-S3-Touch-LCD-4B, grabado y funcionando en la placa de Quique. Simulador SDL con la misma UI (`sim/`). Ver `docs/ARQUITECTURA.md` (decisiones) y `docs/competencia.md`.
 
 - Arranque con manzana → escritorio con 4 apps, todas hechas:
-  - **Impresora:** datos reales por MQTT local, probado con la X2D.
+  - **Impresora:** datos reales por MQTT local, probado con la X2D. Cuatro páginas deslizables: Progreso, Cabezales (doble cabezal), Filamento (AMS 2 Pro, AMS HT, externa; en 1984 los colores van en tramado), Estado (ventiladores, velocidad, WiFi, luz, avisos HMS). Muestra real anonimizada en `sim/fixtures/x2d_idle.json`. **Sin verificar** con la impresora imprimiendo: el objetivo de temperatura de cada cabezal (16 bits altos de `extruder.info[].temp`) y qué cabezal está en uso (`extruder.state >> 4`).
   - **Pomodoro:** 25/5 y descanso largo cada 4; sigue contando con la ventana cerrada y la abre al acabar cada fase. Sin sonido todavía.
-  - **Tiempo:** Open-Meteo con la ciudad de Ajustes, refresco cada 15 min; temperatura también en la barra de menús. Probado en la placa con Denia.
+  - **Tiempo:** Open-Meteo con la ciudad de Ajustes, refresco cada 15 min; temperatura también en la barra de menús. Probado en la placa con Denia. Cinco páginas: Ahora, Próximas horas, 7 días, Detalles, Avisos. Los avisos son **propios** (umbrales sobre la previsión, hoy y mañana), no los oficiales: MeteoAlarm/AEMET da todo España en 1,5 MB, demasiado para la placa sin un servidor intermedio.
   - **Ajustes:** Red / Impresora / Pantalla, teclado en pantalla, tema e idioma en vivo, NVS.
 - Iconos de PixelLab (color + 1 bit) en `assets/icons/`, convertidos con `tools/icons2c.py`.
 
@@ -15,13 +15,16 @@
 - Pruebas de la lógica: cabeceras de `sim/test_bambu.c` y `sim/test_core.c`.
 - Python de sistema para `tools/` (PIL): no el del entorno de ESP-IDF.
 
+**Memoria:** LVGL reserva en PSRAM (`main/lv_mem_psram.c`, `CONFIG_LV_USE_CUSTOM_MALLOC`); la RAM interna queda para TLS (~210 KB libres). Depurar informes de la impresora: `PRINTDESK_DUMP_JSON 1` en `main/bambu_client.c` (vuelca por serie; lleva el nº de serie, no guardarlo en git sin anonimizar).
+
 **Pendiente (orden sugerido)**
 1. Zona horaria: hoy fija a España en `main/net.c` (Open-Meteo devuelve la de la ciudad: usarla). Sonido al acabar un pomodoro (la placa tiene altavoz, ES8311).
-2. Salvapantallas de tostadoras (Quique quiere que se parezcan a las originales, con dibujo propio) cuando la impresora está parada.
-3. Portal web para configurar desde el móvil (AP `PrintDesk-Setup`, 192.168.4.1): el QR ya está en la UI.
-4. Fuente bitmap propia con acentos (hoy castellano sin tildes) y número grande del % en estilo retro.
-5. Seguridad: incrustar la CA de Bambu y verificar CN = serie; quitar el TLS inseguro.
-6. Log periódico del estado (sin secretos) para depurar; carrera menor al copiar `s_cur` entre tareas en `main/main.c`.
-7. Publicar: instalador web (ESP Web Tools), ficha de MakerWorld. Siempre con permiso de Quique.
+2. Comprobar el doble cabezal imprimiendo (ver arriba). Avisos oficiales vía un pequeño servidor si Quique lo quiere.
+3. Salvapantallas de tostadoras (Quique quiere que se parezcan a las originales, con dibujo propio) cuando la impresora está parada.
+4. Portal web para configurar desde el móvil (AP `PrintDesk-Setup`, 192.168.4.1): el QR ya está en la UI.
+5. Fuente bitmap propia con acentos (hoy castellano sin tildes) y número grande del % en estilo retro.
+6. Seguridad: incrustar la CA de Bambu y verificar CN = serie; quitar el TLS inseguro.
+7. Log periódico del estado (sin secretos) para depurar; carrera menor al copiar `s_cur` entre tareas en `main/main.c`.
+8. Publicar: instalador web (ESP Web Tools), ficha de MakerWorld. Siempre con permiso de Quique.
 
 **Secretos:** la clave WiFi y el código de acceso viven solo en la NVS de la placa. Nunca en el repo, el chat ni el log.

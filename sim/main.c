@@ -9,6 +9,8 @@
 #include "ui.h"
 #include "i18n.h"
 #include "settings.h"
+#include "bambu.h"
+#include "weather.h"
 
 static void save_bmp(const char *path, const lv_draw_buf_t *buf)
 {
@@ -38,18 +40,46 @@ static void shot(const char *dir, const char *name)
     lv_draw_buf_destroy(snap);
 }
 
-// Un trabajo de impresion que avanza con el reloj virtual.
+static char *read_file(const char *path, size_t *len)
+{
+    FILE *f = fopen(path, "rb");
+    if (!f) { perror(path); return NULL; }
+    static char buf[16384];
+    *len = fread(buf, 1, sizeof(buf) - 1, f);
+    buf[*len] = 0;
+    fclose(f);
+    return buf;
+}
+
+// Trabajo de prueba sobre el informe real de una X2D (sim/fixtures): doble
+// cabezal, AMS 2 Pro y AMS HT. Se inventan el trabajo y las temperaturas.
 static void synth(printer_state_t *p, long t)
 {
-    memset(p, 0, sizeof(*p));
+    static printer_state_t base;
+    static bool loaded;
+    if (!loaded) {
+        memset(&base, 0, sizeof(base));
+        base.chamber = -1; base.active_nozzle = -1;
+        size_t n;
+        const char *j = read_file("sim/fixtures/x2d_idle.json", &n);
+        if (j) bambu_apply_report(&base, j, n);
+        strcpy(base.model, "X2D");
+        loaded = true;
+    }
+    *p = base;
     p->state = PRN_RUNNING;
     strcpy(p->name, "Benchy_0.2mm.3mf");
-    strcpy(p->model, "X1C");
     p->percent = 42 + (int)((t / 20) % 58);
     p->total_layers = 214;
     p->layer = p->total_layers * p->percent / 100;
     p->remaining_min = (100 - p->percent) * 172 / 100;
+    p->noz[1].temp = 220; p->noz[1].target = 220;     // izquierdo imprimiendo
+    p->noz[0].temp = 140; p->noz[0].target = 0;       // derecho enfriandose
+    p->active_nozzle = 1;
     p->nozzle = 220; p->nozzle_target = 220; p->bed = 60; p->bed_target = 60;
+    p->chamber = 34;
+    p->fan_part = 100; p->fan_aux = 40; p->fan_chamber = 20;
+    p->chamber_light = true;
 }
 
 static void on_settings(const settings_t *s)
@@ -99,19 +129,26 @@ int main(int argc, char **argv)
     // Tiempo de ejemplo (el mismo JSON que sim/test_core.c)
     {
         weather_t w; memset(&w, 0, sizeof(w));
-        strcpy(w.place, set.city[0] ? set.city : "Valencia");
-        const char *fc = "{\"current\":{\"temperature_2m\":14.6,\"relative_humidity_2m\":61,\"weather_code\":2,"
-            "\"wind_speed_10m\":12.3},\"daily\":{\"time\":[\"2026-12-07\",\"2026-12-08\",\"2026-12-09\",\"2026-12-10\"],"
-            "\"weather_code\":[2,61,0,95],\"temperature_2m_max\":[17.1,15,18.4,13],\"temperature_2m_min\":[8,9.6,7,6]}}";
-        weather_parse_forecast(&w, fc, strlen(fc));
+        strcpy(w.place, set.city[0] ? set.city : "Denia");
+        size_t n;
+        const char *fc = read_file("sim/fixtures/openmeteo_forecast.json", &n);
+        if (fc) weather_parse_forecast(&w, fc, n);
+        // Para ver la pagina de avisos: tormenta hoy y rachas fuertes manana
+        w.alert[0] = (typeof(w.alert[0])){WXA_STORM, 0, 0, 1};
+        w.alert[1] = (typeof(w.alert[0])){WXA_WIND, 1, 85, 2};
+        w.nalerts = 2;
         ui_set_weather(&w, WXS_OK);
     }
 
     if (shots) {
         ui_boot_set_progress(60); shot(shots, "1_boot");
         ui_show(SCREEN_DESKTOP);  shot(shots, "2_desktop");
-        ui_show(SCREEN_PRINTER);  shot(shots, "3_printer");
-        ui_show(SCREEN_WEATHER);  shot(shots, "4_weather");
+        ui_show(SCREEN_PRINTER);
+        for (int k = 0; k < 4; k++) { char nm[32]; ui_printer_page(k); snprintf(nm, sizeof(nm), "3_printer_%d", k); shot(shots, nm); }
+        ui_printer_page(0);
+        ui_show(SCREEN_WEATHER);
+        for (int k = 0; k < 5; k++) { char nm[32]; ui_weather_page(k); snprintf(nm, sizeof(nm), "4_weather_%d", k); shot(shots, nm); }
+        ui_weather_page(0);
         ui_show(SCREEN_POMODORO); shot(shots, "4b_pomodoro");
         ui_show(SCREEN_SETTINGS);
         ui_settings_tab(0);       shot(shots, "5_ajustes_red");

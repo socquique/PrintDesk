@@ -35,8 +35,24 @@ static void pushall(void)
     s_last_pushall = esp_timer_get_time();
 }
 
+// Depuracion: vuelca por serie el primer informe completo (para ver los campos
+// de cada modelo). Lleva el numero de serie: no guardarlo en el repo.
+#ifndef PRINTDESK_DUMP_JSON
+#define PRINTDESK_DUMP_JSON 0
+#endif
+
 static void handle_json(const char *data, size_t len)
 {
+#if PRINTDESK_DUMP_JSON
+    static int dumped;
+    if (dumped < 2 && len > 3000) {
+        dumped++;
+        printf("\n<<<BAMBU_JSON %u\n", (unsigned)len);
+        fwrite(data, 1, len, stdout);
+        printf("\n>>>BAMBU_JSON\n");
+        fflush(stdout);
+    }
+#endif
     lock();
     bambu_apply_report(&s_state, data, len);
     unlock();

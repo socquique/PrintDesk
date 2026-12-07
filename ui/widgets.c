@@ -114,7 +114,7 @@ lv_obj_t *ui_window(lv_obj_t *parent, int x, int y, int w, int h, const char *ti
     lv_obj_set_style_border_width(win, th->border, 0);
 
     if (title) {
-        const int tb_h = 22;
+        const int tb_h = UI_TITLE_H;
         lv_obj_t *tb = ui_plain(win);
         lv_obj_set_pos(tb, 0, 0);
         lv_obj_set_size(tb, w - 2 * th->border, tb_h);
@@ -122,13 +122,13 @@ lv_obj_t *ui_window(lv_obj_t *parent, int x, int y, int w, int h, const char *ti
         lv_obj_set_style_border_width(tb, ui_line(), 0);
         lv_obj_set_style_border_side(tb, LV_BORDER_SIDE_BOTTOM, 0);
         lv_obj_t *st = ui_plain(tb);                 // franja rayada
-        lv_obj_set_pos(st, 24, 4);
-        lv_obj_set_size(st, w - 2 * th->border - 32, tb_h - 9);
+        lv_obj_set_pos(st, 36, 6);
+        lv_obj_set_size(st, w - 2 * th->border - 44, tb_h - 13);
         lv_obj_set_style_bg_opa(st, LV_OPA_TRANSP, 0);
         ui_tile(st, stripes);
         lv_obj_t *cb = ui_plain(tb);                 // casilla de cierre
-        lv_obj_set_pos(cb, 6, 4);
-        lv_obj_set_size(cb, 13, 13);
+        lv_obj_set_pos(cb, 8, 4);
+        lv_obj_set_size(cb, 20, 20);
         lv_obj_set_style_bg_color(cb, th->paper, 0);
         lv_obj_set_style_bg_opa(cb, LV_OPA_COVER, 0);
         lv_obj_set_style_border_color(cb, th->win_border, 0);
@@ -137,7 +137,7 @@ lv_obj_t *ui_window(lv_obj_t *parent, int x, int y, int w, int h, const char *ti
         // pero se pulsa toda la esquina izquierda de la barra (dedo, no raton).
         lv_obj_t *hit = ui_plain(win);
         lv_obj_set_pos(hit, 0, 0);
-        lv_obj_set_size(hit, 64, 30);
+        lv_obj_set_size(hit, 90, 44);
         lv_obj_add_flag(hit, LV_OBJ_FLAG_CLICKABLE);
         lv_obj_add_event_cb(hit, on_close, LV_EVENT_CLICKED, NULL);
         lv_obj_t *tl = ui_label(tb, title, NULL);
@@ -198,4 +198,76 @@ void ui_desk_bg(lv_obj_t *o)
         if (!desk_dither) desk_dither = ui_pattern(2, 2, 0, th->desk_a, th->desk_b);
         ui_tile(o, desk_dither);
     }
+}
+
+// ---------------------------------------------------------------- paginas
+static void pager_dots(lv_obj_t *tv)
+{
+    lv_obj_t *dots = lv_obj_get_user_data(tv);
+    lv_obj_t *act = lv_tileview_get_tile_active(tv);
+    const int cur = act ? (int)lv_obj_get_x(act) / lv_obj_get_width(tv) : 0;
+    for (uint32_t i = 0; i < lv_obj_get_child_count(dots); i++) {
+        lv_obj_t *d = lv_obj_get_child(dots, (int32_t)i);
+        lv_obj_set_style_bg_opa(d, (int)i == cur ? LV_OPA_COVER : LV_OPA_TRANSP, 0);
+    }
+}
+
+static void on_page(lv_event_t *e) { pager_dots(lv_event_get_target(e)); }
+
+lv_obj_t *ui_pager(lv_obj_t *win, int w, int h, int n, lv_obj_t **pages)
+{
+    const int dots_h = 22;
+    lv_obj_t *tv = lv_tileview_create(win);
+    lv_obj_set_pos(tv, 0, UI_TITLE_H);
+    lv_obj_set_size(tv, w - 2 * th->border, h - UI_TITLE_H - 2 * th->border - dots_h);
+    lv_obj_set_style_bg_opa(tv, LV_OPA_TRANSP, 0);
+    lv_obj_set_scrollbar_mode(tv, LV_SCROLLBAR_MODE_OFF);
+    for (int i = 0; i < n; i++) {
+        pages[i] = lv_tileview_add_tile(tv, (uint8_t)i, 0, LV_DIR_HOR);
+        lv_obj_set_style_bg_opa(pages[i], LV_OPA_TRANSP, 0);
+        lv_obj_set_scrollbar_mode(pages[i], LV_SCROLLBAR_MODE_OFF);
+    }
+    // Puntos: uno por pagina, relleno el actual (como un indicador de 1998)
+    lv_obj_t *dots = ui_plain(win);
+    lv_obj_set_size(dots, n * 18, 12);
+    lv_obj_align(dots, LV_ALIGN_BOTTOM_MID, 0, -8);
+    lv_obj_set_flex_flow(dots, LV_FLEX_FLOW_ROW);
+    lv_obj_set_style_pad_column(dots, 8, 0);
+    for (int i = 0; i < n; i++) {
+        lv_obj_t *d = ui_plain(dots);
+        lv_obj_set_size(d, 10, 10);
+        lv_obj_set_style_border_color(d, th->ink, 0);
+        lv_obj_set_style_border_width(d, ui_line(), 0);
+        lv_obj_set_style_bg_color(d, th->ink, 0);
+        if (!th->mono) lv_obj_set_style_radius(d, LV_RADIUS_CIRCLE, 0);
+    }
+    lv_obj_set_user_data(tv, dots);
+    lv_obj_add_event_cb(tv, on_page, LV_EVENT_VALUE_CHANGED, NULL);
+    pager_dots(tv);
+    return tv;
+}
+
+void ui_pager_go(lv_obj_t *tv, int page)
+{
+    lv_tileview_set_tile_by_index(tv, (uint32_t)page, 0, LV_ANIM_OFF);
+    pager_dots(tv);
+}
+
+lv_obj_t *ui_kv_row(lv_obj_t *parent, int x, int y, int w, const char *key, const lv_font_t *val_font)
+{
+    lv_obj_t *r = ui_plain(parent);
+    lv_obj_set_pos(r, x, y);
+    lv_obj_set_size(r, w, 24);
+    lv_obj_set_flex_flow(r, LV_FLEX_FLOW_ROW);
+    lv_obj_set_flex_align(r, LV_FLEX_ALIGN_SPACE_BETWEEN, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+    ui_label(r, key, NULL);
+    return ui_label(r, "-", val_font);
+}
+
+lv_obj_t *ui_page_title(lv_obj_t *page, const char *txt)
+{
+    lv_obj_t *l = ui_label(page, txt, NULL);
+    lv_obj_set_style_text_decor(l, LV_TEXT_DECOR_UNDERLINE, 0);
+    lv_obj_align(l, LV_ALIGN_TOP_MID, 0, 6);
+    return l;
 }

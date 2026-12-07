@@ -30,3 +30,5 @@ void ui_settings_apply(const settings_t *s);   // cambia tema/idioma: reconstruy
 void ui_settings_tab(int tab);                 // 0 red, 1 impresora, 2 pantalla
 void ui_settings_edit(int field);              // abre el teclado para un campo (ver app_settings.c)
 void ui_settings_phone(bool show);             // ventana con el QR para configurar desde el movil
+void ui_printer_page(int page);                // 0 progreso, 1 cabezales, 2 filamento, 3 estado
+void ui_weather_page(int page);                // 0 ahora, 1 horas, 2 semana, 3 detalles, 4 avisos
