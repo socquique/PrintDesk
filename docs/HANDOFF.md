@@ -72,3 +72,6 @@ Probar con una 0.2.1 de prueba. Publicar solo con el OK de Quique.
 - Pagina Ahora compacta: icono mediano, grados, cielo y max/min; viento, humedad, sensacion y lluvia en dos columnas (valor junto a su nombre: la letra retro es de ~17 px); tira de 5 horas (icono, grados, lluvia) alineada con las horas de una grafica de 24 h pequena; aviso debajo.
 - Graficas (`wxchart_t`, `chart_build`/`chart_fill`): la grande lleva la maxima y la minima reales junto a sus puntos (margen arriba y abajo para que quepan); la pequena, fuera a la izquierda a su altura.
 - **Fallo de la 0.3.2 y 0.3.3 (arreglado en 0.3.4):** al pulsar una grafica, su VALUE_CHANGED subia (EVENT_BUBBLE de `ui_pager_done`) hasta `on_page`, que lo trataba como el tileview: se colgaba recorriendo la grafica como si fuera el pager, y la pantalla dejaba de responder. `on_page` ahora ignora eventos que no son del propio tileview. Prueba: `./sim/build/printdesk_sim --shots <dir> --touch-test` (dedo virtual: desliza en varias alturas, sobre las graficas, durante el paso de la ultima a la primera, y toque para fijar/avanzar).
+
+## 0.3.5 (8-dic-2026): resumen del Tiempo reorganizado
+- Ahora: datos arriba, tira de 5 dias (nombre, icono, max / min), grafica de 24 h de 58 px con margen de 6 px para que la linea no toque el marco (`CH_SMALL_PAD`), y aviso en una linea (Montserrat 14, puntos si no cabe).
