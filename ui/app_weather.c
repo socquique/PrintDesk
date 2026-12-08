@@ -15,6 +15,7 @@
 #define PW (WW - 4)
 #define NPAGES 6
 #define HOURS_SHOWN 12
+#define CH_SMALL_PAD 6       // margen de la linea en la grafica pequena (px)
 
 static weather_t g_wx;
 static wx_status_t g_st = WXS_NO_CITY;
@@ -136,7 +137,8 @@ static void chart_fill(wxchart_t *c)
         lv_obj_update_layout(lab[k]);
         const int lw = lv_obj_get_width(lab[k]), lh = lv_obj_get_height(lab[k]);
         const int px = c->cx + idx[k] * (c->cw - 1) / (WX_HOURS - 1);
-        const int py = c->cy + c->ch - 1 - (val[k] - lo) * (c->ch - 1) / (hi - lo);
+        const int pv = c->small ? CH_SMALL_PAD : 0, ih = c->ch - 2 * pv;
+        const int py = c->cy + pv + ih - 1 - (val[k] - lo) * (ih - 1) / (hi - lo);
         if (c->small) {             // a la izquierda del marco, a la altura de su punto
             lv_obj_set_pos(lab[k], c->cx - lw - 4, py - lh / 2);
             continue;
@@ -309,16 +311,21 @@ static void build_now(lv_obj_t *pg)
     const int gx = 52, gw = PW - 104;
     for (int i = 0; i < 5; i++) {
         lv_obj_t *c = ui_plain(pg);
-        lv_obj_set_size(c, 64, 72);
-        lv_obj_set_pos(c, gx + NOW_IDX[i] * (gw - 1) / (WX_HOURS - 1) - 32, 180);
+        lv_obj_set_size(c, 76, 54);
+        lv_obj_set_pos(c, gx + NOW_IDX[i] * (gw - 1) / (WX_HOURS - 1) - 38, 180);
         n_img[i] = lv_image_create(c);
         lv_obj_align(n_img[i], LV_ALIGN_TOP_MID, 0, 0);
-        n_temp[i] = ui_label(c, "", &lv_font_montserrat_16);
-        lv_obj_align(n_temp[i], LV_ALIGN_TOP_MID, 0, 34);
-        s_rain[i] = ui_label(c, "", &lv_font_montserrat_14);
-        lv_obj_align(s_rain[i], LV_ALIGN_TOP_MID, 0, 53);
+        // grados y lluvia en una linea: «13° 38%»
+        lv_obj_t *ln = ui_plain(c);
+        lv_obj_set_size(ln, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
+        lv_obj_align(ln, LV_ALIGN_TOP_MID, 0, 34);
+        lv_obj_set_flex_flow(ln, LV_FLEX_FLOW_ROW);
+        lv_obj_set_flex_align(ln, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_END, LV_FLEX_ALIGN_END);
+        lv_obj_set_style_pad_column(ln, 4, 0);
+        n_temp[i] = ui_label(ln, "", &lv_font_montserrat_16);
+        s_rain[i] = ui_label(ln, "", &lv_font_montserrat_14);
     }
-    chart_build(&ch_now, pg, gx, 256, gw, 46, true);
+    chart_build(&ch_now, pg, gx, 238, gw, 62, true);
     // Aviso destacado (caja invertida)
     banner = ui_plain(pg);
     lv_obj_set_size(banner, PW - 48, 50);
@@ -402,6 +409,8 @@ static void chart_build(wxchart_t *c, lv_obj_t *pg, int x, int y, int w, int h, 
     c->temp = chart(pg, LV_CHART_TYPE_LINE, x, y, w, h);
     c->ser_temp = lv_chart_add_series(c->temp, th->mono ? th->ink : lv_color_hex(0xC0392B), LV_CHART_AXIS_PRIMARY_Y);
     lv_obj_set_style_line_width(c->temp, small_ ? 2 : 3, LV_PART_ITEMS);
+    // Margen para que la linea no vaya pegada al marco en la maxima y la minima
+    if (small_) lv_obj_set_style_pad_ver(c->temp, CH_SMALL_PAD, 0);
     lv_obj_set_style_width(c->temp, 0, LV_PART_INDICATOR);     // sin puntos
     lv_obj_set_style_height(c->temp, 0, LV_PART_INDICATOR);
 
