@@ -34,9 +34,10 @@ typedef struct {
     bool small;              // la del resumen: maxima y minima fuera, a la izquierda
 } wxchart_t;
 static wxchart_t ch_big, ch_now;     // pagina Grafica y resumen de Ahora
-// Tira del resumen: icono, grados y lluvia en las horas que marca la grafica de debajo
+// Horas que marca la grafica pequena; tira de dias del resumen (nombre, icono, max/min)
 static const int NOW_IDX[5] = {0, 6, 12, 18, 23};
-static lv_obj_t *n_img[5], *n_temp[5], *s_rain[5];
+#define NOW_DAYS 5
+static lv_obj_t *n_day[NOW_DAYS], *n_img[NOW_DAYS], *n_mm[NOW_DAYS];
 // 3 Semana
 static lv_obj_t *d_name[WX_DAYS], *d_img[WX_DAYS], *d_temp[WX_DAYS], *d_rain[WX_DAYS];
 // 4 Detalles
@@ -180,18 +181,18 @@ static void refresh(void)
     snprintf(b, sizeof(b), "%d" DEG, g_wx.feels);            lv_label_set_text(n_feels, b);
     snprintf(b, sizeof(b), "%d%%", g_wx.day[0].rain_prob);   lv_label_set_text(n_rain, b);
     chart_fill(&ch_now);
-    for (int i = 0; i < 5; i++) {
-        const int k = NOW_IDX[i];
-        lv_image_set_src(n_img[i], img(small, g_wx.hour[k].kind, 1));
-        snprintf(b, sizeof(b), "%d" DEG, g_wx.hour[k].temp);       lv_label_set_text(n_temp[i], b);
-        snprintf(b, sizeof(b), "%d%%", g_wx.hour[k].rain_prob);    lv_label_set_text(s_rain[i], b);
+    for (int i = 0; i < NOW_DAYS; i++) {
+        lv_label_set_text(n_day[i], tr(i == 0 ? S_TODAY : (str_id_t)(S_DAY_MON + g_wx.day[i].weekday)));
+        lv_image_set_src(n_img[i], img(small, g_wx.day[i].kind, 1));
+        snprintf(b, sizeof(b), "%d" DEG " / %d" DEG, g_wx.day[i].tmax, g_wx.day[i].tmin);
+        lv_label_set_text(n_mm[i], b);
     }
     if (official()) {
         show(banner, g_wx.nofficial > 0);
         if (g_wx.nofficial > 0) {
             const aemet_alert_t *a = &g_wx.official[0];
             if (g_wx.nofficial > 1) snprintf(b, sizeof(b), "! AEMET: %s, %s (+%d)", phen(a), level_word(a->level), g_wx.nofficial - 1);
-            else snprintf(b, sizeof(b), "! AEMET: %s, %s\n%s", phen(a), level_word(a->level), a->zone);
+            else snprintf(b, sizeof(b), "! AEMET: %s, %s - %s", phen(a), level_word(a->level), a->zone);
             lv_label_set_text(l_banner, b);
             lv_obj_set_style_bg_color(banner, th->mono ? th->ink : lv_color_hex(a->level >= 3 ? 0xD0342C : a->level == 2 ? 0xF08A24 : 0xF5C518), 0);
         }
@@ -292,10 +293,10 @@ static void build_now(lv_obj_t *pg)
     // Datos en dos columnas
     // (la izquierda, mas ancha: «Feels like» son 10 letras de 16 px)
     const int x0 = 24, w0 = 212, x1 = 244, w1 = PW - x1;
-    n_wind  = ui_kv_row(pg, x0, 112, w0, tr(S_WX_WIND), &lv_font_montserrat_16);
-    n_hum   = ui_kv_row(pg, x1, 112, w1, tr(S_WX_HUM), &lv_font_montserrat_16);
-    n_feels = ui_kv_row(pg, x0, 140, w0, tr(S_WX_FEELS), &lv_font_montserrat_16);
-    n_rain  = ui_kv_row(pg, x1, 140, w1, tr(S_WX_LEG_RAIN), &lv_font_montserrat_16);
+    n_wind  = ui_kv_row(pg, x0, 104, w0, tr(S_WX_WIND), &lv_font_montserrat_16);
+    n_hum   = ui_kv_row(pg, x1, 104, w1, tr(S_WX_HUM), &lv_font_montserrat_16);
+    n_feels = ui_kv_row(pg, x0, 130, w0, tr(S_WX_FEELS), &lv_font_montserrat_16);
+    n_rain  = ui_kv_row(pg, x1, 130, w1, tr(S_WX_LEG_RAIN), &lv_font_montserrat_16);
     lv_obj_t *rows[4] = {n_wind, n_hum, n_feels, n_rain};
     for (int i = 0; i < 4; i++) {       // valor justo detras de su nombre
         lv_obj_t *r = lv_obj_get_parent(rows[i]);
@@ -304,40 +305,36 @@ static void build_now(lv_obj_t *pg)
     }
     lv_obj_t *sep = ui_plain(pg);
     lv_obj_set_size(sep, PW - 48, ui_line());
-    lv_obj_set_pos(sep, 24, 176);
+    lv_obj_set_pos(sep, 24, 158);
     lv_obj_set_style_bg_color(sep, th->ink, 0);
     lv_obj_set_style_bg_opa(sep, LV_OPA_COVER, 0);
-    // Tira de 5 horas encima de la grafica de 24 h (en pequeno, la de la pagina Grafica)
-    const int gx = 52, gw = PW - 104;
-    for (int i = 0; i < 5; i++) {
+    // Tira de dias: nombre, icono y maxima / minima
+    const int gx = 52, gw = PW - 104, dw = (PW - 32) / NOW_DAYS;
+    for (int i = 0; i < NOW_DAYS; i++) {
         lv_obj_t *c = ui_plain(pg);
-        lv_obj_set_size(c, 76, 54);
-        lv_obj_set_pos(c, gx + NOW_IDX[i] * (gw - 1) / (WX_HOURS - 1) - 38, 180);
+        lv_obj_set_size(c, dw, 70);
+        lv_obj_set_pos(c, 16 + i * dw, 164);
+        n_day[i] = ui_label(c, "", &lv_font_montserrat_14);
+        lv_obj_align(n_day[i], LV_ALIGN_TOP_MID, 0, 0);
         n_img[i] = lv_image_create(c);
-        lv_obj_align(n_img[i], LV_ALIGN_TOP_MID, 0, 0);
-        // grados y lluvia en una linea: «13° 38%»
-        lv_obj_t *ln = ui_plain(c);
-        lv_obj_set_size(ln, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
-        lv_obj_align(ln, LV_ALIGN_TOP_MID, 0, 34);
-        lv_obj_set_flex_flow(ln, LV_FLEX_FLOW_ROW);
-        lv_obj_set_flex_align(ln, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_END, LV_FLEX_ALIGN_END);
-        lv_obj_set_style_pad_column(ln, 4, 0);
-        n_temp[i] = ui_label(ln, "", &lv_font_montserrat_16);
-        s_rain[i] = ui_label(ln, "", &lv_font_montserrat_14);
+        lv_obj_align(n_img[i], LV_ALIGN_TOP_MID, 0, 18);
+        n_mm[i] = ui_label(c, "", &lv_font_montserrat_14);
+        lv_obj_align(n_mm[i], LV_ALIGN_TOP_MID, 0, 52);
     }
-    chart_build(&ch_now, pg, gx, 238, gw, 62, true);
+    // Grafica de 24 h en pequeno (la de la pagina Grafica)
+    chart_build(&ch_now, pg, gx, 246, gw, 58, true);
     // Aviso destacado (caja invertida)
     banner = ui_plain(pg);
-    lv_obj_set_size(banner, PW - 48, 50);
-    lv_obj_set_pos(banner, 24, 326);
+    lv_obj_set_size(banner, PW - 48, 26);
+    lv_obj_set_pos(banner, 24, 332);
     lv_obj_set_style_bg_color(banner, th->mono ? th->ink : lv_color_hex(0xF5C518), 0);
     lv_obj_set_style_bg_opa(banner, LV_OPA_COVER, 0);
     lv_obj_set_style_border_color(banner, th->ink, 0);
     lv_obj_set_style_border_width(banner, ui_line(), 0);
-    lv_obj_set_style_pad_all(banner, 5, 0);
-    l_banner = ui_label(banner, "", NULL);
-    lv_obj_set_width(l_banner, PW - 70);
-    lv_label_set_long_mode(l_banner, LV_LABEL_LONG_MODE_WRAP);
+    lv_obj_set_style_pad_all(banner, 0, 0);
+    l_banner = ui_label(banner, "", &lv_font_montserrat_14);   // una linea; si no cabe, puntos
+    lv_obj_set_width(l_banner, PW - 64);
+    lv_label_set_long_mode(l_banner, LV_LABEL_LONG_MODE_DOTS);
     lv_obj_set_style_text_line_space(l_banner, 4, 0);
     if (th->mono) lv_obj_set_style_text_color(l_banner, th->paper, 0);
     lv_obj_center(l_banner);
