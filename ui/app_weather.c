@@ -20,7 +20,10 @@ static weather_t g_wx;
 static wx_status_t g_st = WXS_NO_CITY;
 static lv_obj_t *tv, *msg;
 // 1 Ahora
-static lv_obj_t *l_place, *im_now, *l_temp, *l_desc, *l_maxmin, *l_extra, *banner, *l_banner;
+#define NOW_HOURS 6         // tira de proximas horas en el resumen (cada 2 h)
+static lv_obj_t *l_place, *im_now, *l_temp, *l_desc, *l_maxmin, *banner, *l_banner;
+static lv_obj_t *n_wind, *n_hum, *n_feels, *n_rain;
+static lv_obj_t *n_hour[NOW_HOURS], *n_img[NOW_HOURS], *n_temp[NOW_HOURS];
 // 2 Horas
 static lv_obj_t *h_hour[HOURS_SHOWN], *h_img[HOURS_SHOWN], *h_temp[HOURS_SHOWN], *h_rain[HOURS_SHOWN];
 // Grafica: lluvia en barras (detras) y temperatura en linea (delante)
@@ -111,14 +114,24 @@ static void refresh(void)
     char b[96];
     // 1 Ahora
     lv_label_set_text(l_place, g_wx.place);
-    lv_image_set_src(im_now, img(big, g_wx.kind, 3));
+    lv_image_set_src(im_now, img(mid, g_wx.kind, 2));
     snprintf(b, sizeof(b), "%d" DEG, g_wx.temp);
     lv_label_set_text(l_temp, b);
     lv_label_set_text(l_desc, tr((str_id_t)(S_WX_CLEAR + g_wx.kind)));
     snprintf(b, sizeof(b), "%d" DEG " / %d" DEG, g_wx.day[0].tmax, g_wx.day[0].tmin);
     lv_label_set_text(l_maxmin, b);
-    snprintf(b, sizeof(b), "%s %d km/h\n%s %d%%", tr(S_WX_WIND), g_wx.wind_kmh, tr(S_WX_HUM), g_wx.humidity);
-    lv_label_set_text(l_extra, b);
+    snprintf(b, sizeof(b), "%d km/h", g_wx.wind_kmh);        lv_label_set_text(n_wind, b);
+    snprintf(b, sizeof(b), "%d%%", g_wx.humidity);           lv_label_set_text(n_hum, b);
+    snprintf(b, sizeof(b), "%d" DEG, g_wx.feels);            lv_label_set_text(n_feels, b);
+    snprintf(b, sizeof(b), "%d%%", g_wx.day[0].rain_prob);   lv_label_set_text(n_rain, b);
+    for (int i = 0; i < NOW_HOURS; i++) {
+        const int k = 2 + i * 2 < WX_HOURS ? 2 + i * 2 : WX_HOURS - 1;
+        snprintf(b, sizeof(b), "%02dh", g_wx.hour[k].hour < 0 ? 0 : g_wx.hour[k].hour);
+        lv_label_set_text(n_hour[i], b);
+        lv_image_set_src(n_img[i], img(small, g_wx.hour[k].kind, 1));
+        snprintf(b, sizeof(b), "%d" DEG, g_wx.hour[k].temp);
+        lv_label_set_text(n_temp[i], b);
+    }
     if (official()) {
         show(banner, g_wx.nofficial > 0);
         if (g_wx.nofficial > 0) {
@@ -225,25 +238,55 @@ void ui_set_weather(const weather_t *w, wx_status_t st)
     refresh();
 }
 
+// Resumen compacto: ahora (icono, grados, cielo, max/min), cuatro datos en dos
+// columnas, las proximas 12 horas cada 2 y el aviso mas importante.
 static void build_now(lv_obj_t *pg)
 {
     l_place = ui_label(pg, "", NULL);
-    lv_obj_align(l_place, LV_ALIGN_TOP_MID, 0, 8);
+    lv_obj_align(l_place, LV_ALIGN_TOP_MID, 0, 6);
     im_now = lv_image_create(pg);
-    lv_obj_set_pos(im_now, 36, 40);
+    lv_obj_set_pos(im_now, 24, 34);
     l_temp = ui_label(pg, "", &lv_font_montserrat_48);
-    lv_obj_set_pos(l_temp, 170, 40);
+    lv_obj_set_pos(l_temp, 104, 34);
     l_desc = ui_label(pg, "", NULL);
-    lv_obj_set_pos(l_desc, 170, 98);
+    lv_obj_set_pos(l_desc, 210, 42);
     l_maxmin = ui_label(pg, "", &lv_font_montserrat_16);
-    lv_obj_set_pos(l_maxmin, 170, 120);
-    l_extra = ui_label(pg, "", NULL);
-    lv_obj_set_style_text_line_space(l_extra, 4, 0);
-    lv_obj_set_pos(l_extra, 36, 160);
+    lv_obj_set_pos(l_maxmin, 210, 66);
+    // Datos en dos columnas
+    // (la izquierda, mas ancha: «Feels like» son 10 letras de 16 px)
+    const int x0 = 24, w0 = 212, x1 = 244, w1 = PW - x1;
+    n_wind  = ui_kv_row(pg, x0, 112, w0, tr(S_WX_WIND), &lv_font_montserrat_16);
+    n_hum   = ui_kv_row(pg, x1, 112, w1, tr(S_WX_HUM), &lv_font_montserrat_16);
+    n_feels = ui_kv_row(pg, x0, 140, w0, tr(S_WX_FEELS), &lv_font_montserrat_16);
+    n_rain  = ui_kv_row(pg, x1, 140, w1, tr(S_WX_LEG_RAIN), &lv_font_montserrat_16);
+    lv_obj_t *rows[4] = {n_wind, n_hum, n_feels, n_rain};
+    for (int i = 0; i < 4; i++) {       // valor justo detras de su nombre
+        lv_obj_t *r = lv_obj_get_parent(rows[i]);
+        lv_obj_set_flex_align(r, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+        lv_obj_set_style_pad_column(r, 8, 0);
+    }
+    lv_obj_t *sep = ui_plain(pg);
+    lv_obj_set_size(sep, PW - 48, ui_line());
+    lv_obj_set_pos(sep, 24, 176);
+    lv_obj_set_style_bg_color(sep, th->ink, 0);
+    lv_obj_set_style_bg_opa(sep, LV_OPA_COVER, 0);
+    // Proximas horas
+    const int hw = (PW - 48) / NOW_HOURS;
+    for (int i = 0; i < NOW_HOURS; i++) {
+        lv_obj_t *c = ui_plain(pg);
+        lv_obj_set_size(c, hw, 90);
+        lv_obj_set_pos(c, 24 + i * hw, 186);
+        n_hour[i] = ui_label(c, "", &lv_font_montserrat_14);
+        lv_obj_align(n_hour[i], LV_ALIGN_TOP_MID, 0, 0);
+        n_img[i] = lv_image_create(c);
+        lv_obj_align(n_img[i], LV_ALIGN_TOP_MID, 0, 20);
+        n_temp[i] = ui_label(c, "", &lv_font_montserrat_16);
+        lv_obj_align(n_temp[i], LV_ALIGN_TOP_MID, 0, 58);
+    }
     // Aviso destacado (caja invertida)
     banner = ui_plain(pg);
     lv_obj_set_size(banner, PW - 48, 64);
-    lv_obj_set_pos(banner, 24, 230);
+    lv_obj_set_pos(banner, 24, 286);
     lv_obj_set_style_bg_color(banner, th->mono ? th->ink : lv_color_hex(0xF5C518), 0);
     lv_obj_set_style_bg_opa(banner, LV_OPA_COVER, 0);
     lv_obj_set_style_border_color(banner, th->ink, 0);
