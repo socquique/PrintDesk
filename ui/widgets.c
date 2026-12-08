@@ -201,20 +201,38 @@ void ui_desk_bg(lv_obj_t *o)
 }
 
 // ---------------------------------------------------------------- paginas
+static int pager_cur(lv_obj_t *tv)
+{
+    lv_obj_t *act = lv_tileview_get_tile_active(tv);
+    return act ? (int)lv_obj_get_index(act) : 0;
+}
+
 static void pager_dots(lv_obj_t *tv)
 {
     lv_obj_t *dots = lv_obj_get_user_data(tv);
-    lv_obj_t *act = lv_tileview_get_tile_active(tv);
-    const int cur = act ? (int)lv_obj_get_x(act) / lv_obj_get_width(tv) : 0;
+    const int cur = pager_cur(tv);
     for (uint32_t i = 0; i < lv_obj_get_child_count(dots); i++) {
         lv_obj_t *d = lv_obj_get_child(dots, (int32_t)i);
         lv_obj_set_style_bg_opa(d, (int)i == cur ? LV_OPA_COVER : LV_OPA_TRANSP, 0);
     }
 }
 
+// Para pasar de la ultima a la primera como si fuera la siguiente, la primera
+// se pone un momento detras de la ultima; al llegar vuelve a su sitio sin que se note.
+static void pager_unwrap(lv_obj_t *tv)
+{
+    lv_obj_t *t0 = lv_obj_get_child(tv, 0);
+    if (lv_obj_get_x(t0) == 0 || lv_tileview_get_tile_active(tv) != t0) return;
+    lv_obj_set_pos(t0, 0, 0);
+    lv_obj_update_layout(tv);
+    lv_obj_scroll_to_x(tv, 0, LV_ANIM_OFF);
+}
+
 static void on_page(lv_event_t *e)
 {
-    pager_dots(lv_event_get_target(e));
+    lv_obj_t *tv = lv_event_get_target(e);
+    pager_unwrap(tv);
+    pager_dots(tv);
     ui_autoplay_touch();
 }
 
@@ -233,7 +251,7 @@ lv_obj_t *ui_pager(lv_obj_t *win, int w, int h, int n, lv_obj_t **pages)
     }
     // Puntos: uno por pagina, relleno el actual (como un indicador de 1998)
     lv_obj_t *dots = ui_plain(win);
-    lv_obj_set_size(dots, n * 18, 12);
+    lv_obj_set_size(dots, LV_SIZE_CONTENT, 12);
     lv_obj_align(dots, LV_ALIGN_BOTTOM_MID, 0, -8);
     lv_obj_set_flex_flow(dots, LV_FLEX_FLOW_ROW);
     lv_obj_set_style_pad_column(dots, 8, 0);
@@ -253,8 +271,23 @@ lv_obj_t *ui_pager(lv_obj_t *win, int w, int h, int n, lv_obj_t **pages)
 
 void ui_pager_go(lv_obj_t *tv, int page)
 {
-    lv_tileview_set_tile_by_index(tv, (uint32_t)page, 0, LV_ANIM_OFF);
+    lv_obj_t *t = lv_obj_get_child(tv, page);
+    if (!t || lv_obj_has_flag(t, LV_OBJ_FLAG_HIDDEN)) return;
+    lv_obj_t *t0 = lv_obj_get_child(tv, 0);
+    if (lv_obj_get_x(t0) != 0) { lv_obj_set_pos(t0, 0, 0); lv_obj_update_layout(tv); }
+    lv_tileview_set_tile(tv, t, LV_ANIM_OFF);
     pager_dots(tv);
+}
+
+void ui_pager_show(lv_obj_t *tv, int page, bool show)
+{
+    lv_obj_t *t = lv_obj_get_child(tv, page);
+    lv_obj_t *d = lv_obj_get_child(lv_obj_get_user_data(tv), page);
+    if (!t || page == 0 || lv_obj_has_flag(t, LV_OBJ_FLAG_HIDDEN) == !show) return;
+    if (show) { lv_obj_remove_flag(t, LV_OBJ_FLAG_HIDDEN); lv_obj_remove_flag(d, LV_OBJ_FLAG_HIDDEN); return; }
+    lv_obj_add_flag(t, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_add_flag(d, LV_OBJ_FLAG_HIDDEN);
+    if (lv_tileview_get_tile_active(tv) == t) ui_pager_go(tv, 0);
 }
 
 lv_obj_t *ui_kv_row(lv_obj_t *parent, int x, int y, int w, const char *key, const lv_font_t *val_font)
@@ -278,8 +311,16 @@ lv_obj_t *ui_page_title(lv_obj_t *page, const char *txt)
 
 void ui_pager_next(lv_obj_t *tv)
 {
-    lv_obj_t *act = lv_tileview_get_tile_active(tv);
-    const int n = (int)lv_obj_get_child_count(tv);
-    const int cur = act ? (int)lv_obj_get_x(act) / lv_obj_get_width(tv) : 0;
-    if (n > 1) lv_tileview_set_tile_by_index(tv, (uint32_t)((cur + 1) % n), 0, LV_ANIM_ON);
+    const int n = (int)lv_obj_get_child_count(tv), cur = pager_cur(tv);
+    for (int i = cur + 1; i < n; i++) {
+        lv_obj_t *t = lv_obj_get_child(tv, i);
+        if (lv_obj_has_flag(t, LV_OBJ_FLAG_HIDDEN)) continue;
+        lv_tileview_set_tile(tv, t, LV_ANIM_ON);
+        return;
+    }
+    if (cur == 0) return;                       // solo hay una pagina visible
+    lv_obj_t *t0 = lv_obj_get_child(tv, 0);
+    lv_obj_set_pos(t0, lv_pct((cur + 1) * 100), 0);
+    lv_obj_update_layout(tv);
+    lv_tileview_set_tile(tv, t0, LV_ANIM_ON);
 }

@@ -11,6 +11,16 @@
 #include "settings.h"
 #include "bambu.h"
 #include "weather.h"
+#include "ui_internal.h"
+
+static weather_t wsample;
+
+// Deja correr LVGL ms milisegundos (animaciones)
+static void run_ms(int ms)
+{
+    const uint32_t end = SDL_GetTicks() + ms;
+    while (SDL_GetTicks() < end) { lv_timer_handler(); SDL_Delay(5); }
+}
 
 static void save_bmp(const char *path, const lv_draw_buf_t *buf)
 {
@@ -165,6 +175,7 @@ int main(int argc, char **argv)
             w.nalerts = 2;
         }
         ui_set_weather(&w, WXS_OK);
+        wsample = w;
     }
 
     if (shots) {
@@ -175,6 +186,23 @@ int main(int argc, char **argv)
         ui_printer_page(0);
         ui_show(SCREEN_WEATHER);
         for (int k = 0; k < 6; k++) { char nm[32]; ui_weather_page(k); snprintf(nm, sizeof(nm), "4_weather_%d", k); shot(shots, nm); }
+        // Carrusel: de la ultima a la primera hacia delante (con y sin avisos)
+        for (int na = 1; na >= 0; na--) {
+            weather_t w = wsample;
+            if (!na) w.nofficial = w.nalerts = 0;
+            ui_set_weather(&w, WXS_OK);
+            ui_weather_page(na ? 5 : 4);
+            char nm[48];
+            snprintf(nm, sizeof(nm), "4c_carrusel_%s_0", na ? "avisos" : "sin"); shot(shots, nm);
+            ui_pager_next(app_weather_tv());
+            run_ms(150);
+            snprintf(nm, sizeof(nm), "4c_carrusel_%s_1", na ? "avisos" : "sin"); shot(shots, nm);
+            run_ms(1200);
+            snprintf(nm, sizeof(nm), "4c_carrusel_%s_2", na ? "avisos" : "sin"); shot(shots, nm);
+            ui_pager_next(app_weather_tv()); run_ms(1200);
+            snprintf(nm, sizeof(nm), "4c_carrusel_%s_3", na ? "avisos" : "sin"); shot(shots, nm);
+        }
+        ui_set_weather(&wsample, WXS_OK);
         ui_weather_page(0);
         ui_show(SCREEN_POMODORO); shot(shots, "4b_pomodoro");
         ui_show(SCREEN_SETTINGS);

@@ -193,6 +193,7 @@ static void refresh(void)
     const int na = off ? g_wx.nofficial : g_wx.nalerts;
     lv_label_set_text(a_note, tr(off ? S_WX_SRC_AEMET : S_WX_ALERTS_NOTE));
     show(a_none, na == 0);
+    if (tv) ui_pager_show(tv, 5, na > 0);     // sin avisos, la pagina no sale
     for (int i = 0; i < WX_MAX_ALERTS; i++) {
         show(a_row[i], i < na);
         if (i >= na) continue;
