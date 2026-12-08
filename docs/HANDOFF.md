@@ -67,3 +67,7 @@ Probar con una 0.2.1 de prueba. Publicar solo con el OK de Quique.
 ## 0.3.2 (8-dic-2026): toque en las paginas
 - Toque en una pagina (Impresora y Tiempo): con avance automatico, el primero la deja fija (marca ‖ junto a los puntos) y el siguiente pasa de pagina y vuelve a avanzar sola; sin avance automatico, cada toque pasa de pagina (`on_tap` en `ui/widgets.c`; `ui_pager_done` hace que los toques de cualquier hijo lleguen al tileview).
 - **Camara de la impresora: descartada (Quique, 8-dic-2026).** La X2D (como X1/H2/P2S) da RTSPS H.264 ~1080p en el puerto 322 y el ESP32-S3 no lo puede descodificar (PrintSphere/BambuSphere tampoco la muestran en esos modelos). Solo seria posible con un go2rtc en un ordenador o Home Assistant que la convierta en JPEG (`/api/frame.jpeg`).
+
+## 0.3.3 (8-dic-2026): resumen del Tiempo
+- Pagina Ahora compacta: icono mediano, grados, cielo y max/min; viento, humedad, sensacion y lluvia en dos columnas (valor junto a su nombre: la letra retro es de ~17 px); tira de 5 horas (icono, grados, lluvia) alineada con las horas de una grafica de 24 h pequena; aviso debajo.
+- Graficas (`wxchart_t`, `chart_build`/`chart_fill`): la grande lleva la maxima y la minima reales junto a sus puntos (margen arriba y abajo para que quepan); la pequena, fuera a la izquierda a su altura.
