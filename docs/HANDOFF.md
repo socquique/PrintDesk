@@ -59,3 +59,7 @@ Probar con una 0.2.1 de prueba. Publicar solo con el OK de Quique.
 - Botones del canto: **BOOT** (GPIO0) pone el chip en modo de grabacion si se pulsa al arrancar; despues es un boton libre. **PWR** va al AXP2101: pulsacion larga enciende/apaga con bateria; **la corta suspende y despierta la pantalla** (`key_task` en `main/main.c`, sondea REG 0x49 bit 3 cada 100 ms): PWM fijo al 100 % (la luz va invertida: alto = apagada; el 0 % del BSP deja un pulso) y un escudo negro opaco en `lv_layer_top` que tapa la imagen y se traga los toques; lo demas sigue funcionando.
 - Barra de menus sin «Archivo» (Quique: no hacia nada y chocaba con la bateria).
 - Arranque: la manzana se pinta antes de construir las apps y la luz se enciende despues (`ui_splash`): imagen a los 2,6 s del encendido en vez de 3,3. Lo que queda es hardware: 0,9 s de chip y PSRAM, ~1,6 s de pantalla y tactil (600 ms de esperas de reinicio del GT911 y ~250 ms del ST7701 en el BSP/componentes gestionados; no tocar ahi).
+
+## 0.3.1 (8-dic-2026): primera OTA real
+- Tiempo: sin avisos no sale la pagina de Avisos (`ui_pager_show`, la oculta con su punto). El carrusel pasa de la ultima pagina a la primera hacia delante: la primera se coloca un momento detras de la ultima y al llegar vuelve a su sitio (`ui_pager_next`/`pager_unwrap` en `ui/widgets.c`). Vale tambien para Impresora.
+- Quique la instala desde Ajustes > Red en su placa (0.3.0): es la prueba de la OTA contra GitHub.
