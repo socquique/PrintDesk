@@ -62,6 +62,8 @@ Probar con una 0.2.1 de prueba. Publicar solo con el OK de Quique.
 
 ## 0.3.1 (8-dic-2026): primera OTA real
 - Tiempo: sin avisos no sale la pagina de Avisos (`ui_pager_show`, la oculta con su punto). El carrusel pasa de la ultima pagina a la primera hacia delante: la primera se coloca un momento detras de la ultima y al llegar vuelve a su sitio (`ui_pager_next`/`pager_unwrap` en `ui/widgets.c`). Vale tambien para Impresora.
-- Quique la instala desde Ajustes > Red en su placa (0.3.0): es la prueba de la OTA contra GitHub.
+- Quique la instalo desde Ajustes > Red (0.3.0 -> 0.3.1): primera OTA real contra GitHub, bien (8-dic-2026).
+
+## 0.3.2 (8-dic-2026): toque en las paginas
 - Toque en una pagina (Impresora y Tiempo): con avance automatico, el primero la deja fija (marca ‖ junto a los puntos) y el siguiente pasa de pagina y vuelve a avanzar sola; sin avance automatico, cada toque pasa de pagina (`on_tap` en `ui/widgets.c`; `ui_pager_done` hace que los toques de cualquier hijo lleguen al tileview).
 - **Camara de la impresora: descartada (Quique, 8-dic-2026).** La X2D (como X1/H2/P2S) da RTSPS H.264 ~1080p en el puerto 322 y el ESP32-S3 no lo puede descodificar (PrintSphere/BambuSphere tampoco la muestran en esos modelos). Solo seria posible con un go2rtc en un ordenador o Home Assistant que la convierta en JPEG (`/api/frame.jpeg`).
