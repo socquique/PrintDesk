@@ -263,7 +263,10 @@ static void on_tap(lv_event_t *e)
 
 static void on_page(lv_event_t *e)
 {
-    lv_obj_t *tv = lv_event_get_target(e);
+    // Solo el cambio de pagina del propio tileview: los hijos suben sus eventos
+    // (ui_pager_done) y una grafica manda VALUE_CHANGED al pulsarla.
+    lv_obj_t *tv = lv_event_get_current_target(e);
+    if (lv_event_get_target(e) != tv) return;
     pager_unwrap(tv);
     pager_dots(tv);
     ui_autoplay_touch();

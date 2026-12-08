@@ -15,6 +15,11 @@
 
 static weather_t wsample;
 
+// Dedo virtual para --touch-test: desliza y toca como en la placa
+static lv_point_t v_pt;
+static bool v_down;
+static void v_read(lv_indev_t *i, lv_indev_data_t *d) { (void)i; d->point = v_pt; d->state = v_down ? LV_INDEV_STATE_PRESSED : LV_INDEV_STATE_RELEASED; }
+
 // Deja correr LVGL ms milisegundos (animaciones)
 static void run_ms(int ms)
 {
@@ -118,7 +123,7 @@ static void on_settings(const settings_t *s)
 int main(int argc, char **argv)
 {
     int theme = -1, lang = -1; ui_screen_t screen = SCREEN_BOOT;
-    const char *shots = NULL; int warp = 1; bool own_alerts = false;
+    const char *shots = NULL; int warp = 1; bool own_alerts = false, touch_test = false;
     for (int i = 1; i < argc; i++) {
         if (!strcmp(argv[i], "--theme") && i + 1 < argc) theme = !strcmp(argv[++i], "platinum") ? THEME_PLATINUM : THEME_1984;
         else if (!strcmp(argv[i], "--screen") && i + 1 < argc) {
@@ -130,6 +135,7 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "--warp") && i + 1 < argc) warp = atoi(argv[++i]);
         else if (!strcmp(argv[i], "--shots") && i + 1 < argc) shots = argv[++i];
         else if (!strcmp(argv[i], "--own-alerts")) own_alerts = true;
+        else if (!strcmp(argv[i], "--touch-test")) touch_test = true;
         else { fprintf(stderr, "uso: %s [--theme 84|platinum] [--screen boot|desktop|printer|weather|settings] [--lang en|es] [--warp N] [--shots dir]\n", argv[0]); return 1; }
     }
     lv_init();
@@ -176,6 +182,62 @@ int main(int argc, char **argv)
         }
         ui_set_weather(&w, WXS_OK);
         wsample = w;
+    }
+
+    if (touch_test) {
+        setvbuf(stdout, NULL, _IONBF, 0);
+        lv_indev_t *vi = lv_indev_create();
+        lv_indev_set_type(vi, LV_INDEV_TYPE_POINTER);
+        lv_indev_set_read_cb(vi, v_read);
+        #define PAGE() ((int)lv_obj_get_index(lv_tileview_get_tile_active(app_weather_tv())))
+        #define SWIPE(X0, X1, Y) do { v_pt.x = X0; v_pt.y = Y; v_down = true; run_ms(60); \
+            for (int st = 1; st <= 10; st++) { v_pt.x = (X0) + ((X1) - (X0)) * st / 10; run_ms(20); } \
+            v_down = false; run_ms(700); } while (0)
+        #define TAP(X, Y) do { v_pt.x = X; v_pt.y = Y; v_down = true; run_ms(80); v_down = false; run_ms(300); } while (0)
+        ui_show(SCREEN_WEATHER); run_ms(300);
+        int ok = 0, bad = 0;
+        #define EXPECT(what, want) do { int g = PAGE(); printf("%-46s pagina %d (esperada %d) %s\n", what, g, want, g == want ? "ok" : "MAL"); if (g == want) ok++; else bad++; } while (0)
+        const int ys[3] = {150, 300, 420};      // arriba, sobre la grafica pequena, sobre el aviso
+        for (int k = 0; k < 3; k++) {
+            char t[64];
+            ui_weather_page(0); run_ms(200);
+            SWIPE(400, 80, ys[k]); snprintf(t, sizeof(t), "y=%d: desliza a la izquierda", ys[k]); EXPECT(t, 1);
+            SWIPE(80, 400, ys[k]); snprintf(t, sizeof(t), "y=%d: desliza a la derecha", ys[k]); EXPECT(t, 0);
+        }
+        ui_weather_page(1); run_ms(200);
+        SWIPE(400, 80, 220); EXPECT("sobre la grafica grande, a la izquierda", 2);
+        // Paso de la ultima a la primera y luego deslizar
+        ui_weather_page(5); run_ms(200);
+        ui_pager_next(app_weather_tv()); run_ms(800); EXPECT("ultima -> primera (carrusel)", 0);
+        SWIPE(400, 80, 200); EXPECT("despues: a la izquierda", 1);
+        SWIPE(80, 400, 200); EXPECT("despues: a la derecha", 0);
+        // Tocar mientras pasa de la ultima a la primera
+        ui_weather_page(5); run_ms(200);
+        ui_pager_next(app_weather_tv()); run_ms(100);
+        v_pt.x = 240; v_pt.y = 200; v_down = true; run_ms(300); v_down = false; run_ms(800);
+        EXPECT("toque durante el paso a la primera", 0);
+        SWIPE(400, 80, 200); EXPECT("despues: a la izquierda", 1);
+        SWIPE(80, 400, 200); EXPECT("despues: a la derecha", 0);
+        // Deslizar hacia atras durante el paso a la primera
+        ui_weather_page(5); run_ms(200);
+        ui_pager_next(app_weather_tv()); run_ms(60);
+        SWIPE(80, 400, 200); EXPECT("hacia atras durante el paso", 5);
+        SWIPE(400, 80, 200); EXPECT("despues: a la izquierda", 0);
+        SWIPE(400, 80, 200); EXPECT("despues: otra vez", 1);
+        SWIPE(80, 400, 200); EXPECT("despues: a la derecha", 0);
+        // Toque: pausa y sigue (el toque durante el paso ya cuenta como toque)
+        ui_weather_page(0); run_ms(1500);
+        if (ui_pager_paused(app_weather_tv())) { TAP(240, 200); run_ms(1500); ui_weather_page(0); run_ms(500); }
+        TAP(240, 200); run_ms(500);
+        printf("toque 1: pausada=%d %s\n", ui_pager_paused(app_weather_tv()), ui_pager_paused(app_weather_tv()) ? "ok" : "MAL");
+        if (!ui_pager_paused(app_weather_tv())) bad++; else ok++;
+        EXPECT("toque 1: no cambia de pagina", 0);
+        SWIPE(400, 80, 200); EXPECT("pausada: desliza a la izquierda", 1);
+        run_ms(1500); TAP(240, 200); run_ms(800); EXPECT("toque 2: siguiente", 2);
+        printf("toque 2: pausada=%d\n", ui_pager_paused(app_weather_tv()));
+        TAP(240, 300); run_ms(500); printf("toque sobre la grafica pequena (pagina 2): pausada=%d\n", ui_pager_paused(app_weather_tv()));
+        printf("touch-test: %d ok, %d mal\n", ok, bad);
+        return bad ? 1 : 0;
     }
 
     if (shots) {
