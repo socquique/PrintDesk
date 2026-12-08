@@ -142,7 +142,7 @@ int main(int argc, char **argv)
         settings_defaults(&set);
         strcpy(set.ssid, "MiCasa_5G"); strcpy(set.wifi_pass, "x");
         strcpy(set.printer_ip, "192.168.1.57"); strcpy(set.serial, "00M00A123456789");
-        strcpy(set.access_code, "x"); strcpy(set.city, "Valencia");
+        strcpy(set.access_code, "x"); strcpy(set.city, "Valencia"); set.autoplay_s = 10;
     } else {
         settings_load(&set);
     }
@@ -203,6 +203,10 @@ int main(int argc, char **argv)
             snprintf(nm, sizeof(nm), "4c_carrusel_%s_3", na ? "avisos" : "sin"); shot(shots, nm);
         }
         ui_set_weather(&wsample, WXS_OK);
+        ui_weather_page(0);
+        // Toque: fija la pagina (marca de pausa); otro toque pasa a la siguiente
+        lv_obj_send_event(app_weather_tv(), LV_EVENT_SHORT_CLICKED, NULL); shot(shots, "4d_toque_fija");
+        lv_obj_send_event(app_weather_tv(), LV_EVENT_SHORT_CLICKED, NULL); run_ms(1200); shot(shots, "4d_toque_avanza");
         ui_weather_page(0);
         ui_show(SCREEN_POMODORO); shot(shots, "4b_pomodoro");
         ui_show(SCREEN_SETTINGS);

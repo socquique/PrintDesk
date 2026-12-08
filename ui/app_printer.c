@@ -136,6 +136,7 @@ void app_printer_build(void)
     build_heads(pages[1]);
     build_filament(pages[2]);
     build_status(pages[3]);
+    ui_pager_done(tv);
     if (th->mono) {
         gray[0] = ui_pattern(2, 2, 0, th->ink, th->ink);       // oscuro
         gray[1] = ui_pattern(2, 2, 0, th->ink, th->paper);     // medio

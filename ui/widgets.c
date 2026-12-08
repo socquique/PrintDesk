@@ -228,6 +228,39 @@ static void pager_unwrap(lv_obj_t *tv)
     lv_obj_scroll_to_x(tv, 0, LV_ANIM_OFF);
 }
 
+// Toque en una pagina: con avance automatico, el primero la deja fija (marca de
+// pausa junto a los puntos) y el siguiente pasa de pagina y vuelve a avanzar solo.
+// Sin avance automatico, cada toque pasa de pagina. Deslizar no cuenta como toque.
+static void bubble_all(lv_obj_t *o)
+{
+    for (uint32_t i = 0; i < lv_obj_get_child_count(o); i++) {
+        lv_obj_t *c = lv_obj_get_child(o, (int32_t)i);
+        lv_obj_add_flag(c, LV_OBJ_FLAG_EVENT_BUBBLE);
+        bubble_all(c);
+    }
+}
+
+// Llamar cuando las paginas ya tienen su contenido: los toques en cualquier
+// parte de una pagina llegan al tileview.
+void ui_pager_done(lv_obj_t *tv) { bubble_all(tv); }
+
+bool ui_pager_paused(lv_obj_t *tv) { return lv_obj_has_flag(tv, LV_OBJ_FLAG_USER_1); }
+
+static void on_tap(lv_event_t *e)
+{
+    lv_obj_t *tv = lv_event_get_current_target(e);
+    lv_obj_t *mark = lv_obj_get_user_data(lv_obj_get_user_data(tv));
+    ui_autoplay_touch();
+    if (ui_autoplay_on() && !ui_pager_paused(tv)) {
+        lv_obj_add_flag(tv, LV_OBJ_FLAG_USER_1);
+        lv_obj_remove_flag(mark, LV_OBJ_FLAG_HIDDEN);
+        return;
+    }
+    lv_obj_remove_flag(tv, LV_OBJ_FLAG_USER_1);
+    lv_obj_add_flag(mark, LV_OBJ_FLAG_HIDDEN);
+    ui_pager_next(tv);
+}
+
 static void on_page(lv_event_t *e)
 {
     lv_obj_t *tv = lv_event_get_target(e);
@@ -263,8 +296,23 @@ lv_obj_t *ui_pager(lv_obj_t *win, int w, int h, int n, lv_obj_t **pages)
         lv_obj_set_style_bg_color(d, th->ink, 0);
         if (!th->mono) lv_obj_set_style_radius(d, LV_RADIUS_CIRCLE, 0);
     }
+    // Marca de pausa (dos barras) a la derecha de los puntos
+    lv_obj_t *mark = ui_plain(win);
+    lv_obj_set_size(mark, 10, 12);
+    lv_obj_update_layout(dots);
+    lv_obj_align_to(mark, dots, LV_ALIGN_OUT_RIGHT_MID, 12, 0);
+    for (int i = 0; i < 2; i++) {
+        lv_obj_t *b = ui_plain(mark);
+        lv_obj_set_size(b, 3, 12);
+        lv_obj_set_pos(b, i * 6, 0);
+        lv_obj_set_style_bg_color(b, th->ink, 0);
+        lv_obj_set_style_bg_opa(b, LV_OPA_COVER, 0);
+    }
+    lv_obj_add_flag(mark, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_user_data(dots, mark);
     lv_obj_set_user_data(tv, dots);
     lv_obj_add_event_cb(tv, on_page, LV_EVENT_VALUE_CHANGED, NULL);
+    lv_obj_add_event_cb(tv, on_tap, LV_EVENT_SHORT_CLICKED, NULL);
     pager_dots(tv);
     return tv;
 }
@@ -284,9 +332,12 @@ void ui_pager_show(lv_obj_t *tv, int page, bool show)
     lv_obj_t *t = lv_obj_get_child(tv, page);
     lv_obj_t *d = lv_obj_get_child(lv_obj_get_user_data(tv), page);
     if (!t || page == 0 || lv_obj_has_flag(t, LV_OBJ_FLAG_HIDDEN) == !show) return;
-    if (show) { lv_obj_remove_flag(t, LV_OBJ_FLAG_HIDDEN); lv_obj_remove_flag(d, LV_OBJ_FLAG_HIDDEN); return; }
-    lv_obj_add_flag(t, LV_OBJ_FLAG_HIDDEN);
-    lv_obj_add_flag(d, LV_OBJ_FLAG_HIDDEN);
+    if (show) { lv_obj_remove_flag(t, LV_OBJ_FLAG_HIDDEN); lv_obj_remove_flag(d, LV_OBJ_FLAG_HIDDEN); }
+    else { lv_obj_add_flag(t, LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(d, LV_OBJ_FLAG_HIDDEN); }
+    lv_obj_t *dots = lv_obj_get_user_data(tv);
+    lv_obj_update_layout(dots);
+    lv_obj_align_to(lv_obj_get_user_data(dots), dots, LV_ALIGN_OUT_RIGHT_MID, 12, 0);
+    if (show) return;
     if (lv_tileview_get_tile_active(tv) == t) ui_pager_go(tv, 0);
 }
 

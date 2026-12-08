@@ -34,6 +34,9 @@ lv_obj_t *ui_pager(lv_obj_t *win, int w, int h, int n, lv_obj_t **pages);
 void ui_pager_go(lv_obj_t *tv, int page);
 void ui_pager_next(lv_obj_t *tv);            // pagina siguiente; tras la ultima, la primera (sigue hacia delante)
 void ui_pager_show(lv_obj_t *tv, int page, bool show); // oculta una pagina (nunca la 0) y su punto
+void ui_pager_done(lv_obj_t *tv);           // tras rellenar las paginas (toques)
+bool ui_pager_paused(lv_obj_t *tv);         // fija con un toque (no avanza sola)
+bool ui_autoplay_on(void);                   // hay avance automatico en Ajustes
 void ui_autoplay_touch(void);                // el usuario ha deslizado: reinicia la cuenta
 // Fila «clave ... valor» a lo ancho; devuelve la etiqueta del valor.
 lv_obj_t *ui_kv_row(lv_obj_t *parent, int x, int y, int w, const char *key, const lv_font_t *val_font);

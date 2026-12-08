@@ -434,6 +434,7 @@ void app_weather_build(void)
     build_week(pages[3]);
     build_details(pages[4]);
     build_alerts(pages[5]);
+    ui_pager_done(tv);
     refresh();
 }
 

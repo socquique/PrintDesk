@@ -20,6 +20,7 @@ static int auto_count;
 
 // Avance automatico de paginas en Impresora y Tiempo (Ajustes > Pantalla)
 void ui_autoplay_touch(void) { auto_count = 0; }
+bool ui_autoplay_on(void) { return g_set.autoplay_s != 0; }
 
 static void auto_tick(lv_timer_t *t)
 {
@@ -28,7 +29,7 @@ static void auto_tick(lv_timer_t *t)
     if (++auto_count < g_set.autoplay_s) return;
     auto_count = 0;
     lv_obj_t *tv = g_screen == SCREEN_PRINTER ? app_printer_tv() : app_weather_tv();
-    if (tv) ui_pager_next(tv);
+    if (tv && !ui_pager_paused(tv)) ui_pager_next(tv);
 }
 static ui_settings_cb_t g_on_change;
 static printer_state_t g_last;
